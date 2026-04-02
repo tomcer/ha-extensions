@@ -1,0 +1,251 @@
+# =============================================================================
+# Meteostanice - Dashboard (Lovelace)
+# Zdroje: Misol WN90LP (střecha), Aqara N1 (venku), Hue Motion (jih)
+# =============================================================================
+
+views:
+  - title: Meteostanice
+    icon: mdi:weather-partly-cloudy
+    path: meteo
+    type: panel
+    cards:
+      - type: vertical-stack
+        cards:
+
+          # =====================================================================
+          # STAVOVÁ LIŠTA - přehled klíčových hodnot
+          # =====================================================================
+          - type: horizontal-stack
+            cards:
+              - type: entity
+                entity: sensor.meteo_venek_temperature
+                name: Venku
+                icon: mdi:thermometer
+              - type: entity
+                entity: sensor.meteo_venek_humidity
+                name: Vlhkost
+                icon: mdi:water-percent
+              - type: entity
+                entity: sensor.misol_rychlost_vetru
+                name: Vítr
+                icon: mdi:weather-windy
+              - type: entity
+                entity: sensor.misol_smer_vetru
+                name: Směr
+                icon: mdi:compass
+              - type: entity
+                entity: sensor.misol_atmosfericky_tlak
+                name: Tlak
+                icon: mdi:gauge
+              - type: entity
+                entity: sensor.misol_srazky
+                name: Srážky
+                icon: mdi:weather-rainy
+
+          # =====================================================================
+          # STŘECHA - Misol WN90LP (vítr, srážky, tlak)
+          # =====================================================================
+          - type: markdown
+            content: "## Střecha — Misol WN90LP"
+
+          - type: horizontal-stack
+            cards:
+              # --- Vítr ---
+              - type: gauge
+                entity: sensor.misol_rychlost_vetru
+                name: Rychlost větru
+                needle: true
+                min: 0
+                max: 40
+                severity:
+                  green: 0
+                  yellow: 8
+                  red: 17
+
+              # --- Nárazy ---
+              - type: gauge
+                entity: sensor.misol_narazy_vetru
+                name: Nárazy
+                needle: true
+                min: 0
+                max: 40
+                severity:
+                  green: 0
+                  yellow: 8
+                  red: 17
+
+              # --- Směr větru ---
+              - type: entity
+                entity: sensor.misol_smer_vetru_kompas
+                name: Směr větru
+                icon: mdi:compass-rose
+                attribute: null
+
+          - type: horizontal-stack
+            cards:
+              - type: entity
+                entity: sensor.misol_beaufort
+                name: Beaufort
+                icon: mdi:weather-windy
+              - type: entity
+                entity: sensor.misol_smer_vetru
+                name: "Směr (°)"
+                icon: mdi:compass
+
+          # --- Srážky & Tlak ---
+          - type: horizontal-stack
+            cards:
+              - type: entity
+                entity: sensor.misol_srazky
+                name: Srážky (kumulativní)
+                icon: mdi:weather-rainy
+              - type: entity
+                entity: sensor.misol_atmosfericky_tlak
+                name: Tlak (střecha)
+                icon: mdi:gauge
+              - type: entity
+                entity: sensor.meteo_venek_pressure
+                name: Tlak (Aqara)
+                icon: mdi:gauge
+
+          # --- Osvětlení & UV ---
+          - type: horizontal-stack
+            cards:
+              - type: entity
+                entity: sensor.misol_osvetleni
+                name: Osvětlení (střecha)
+                icon: mdi:white-balance-sunny
+              - type: entity
+                entity: sensor.misol_uv_index
+                name: UV index
+                icon: mdi:sun-wireless
+              - type: entity
+                entity: sensor.misol_uv_level
+                name: UV level
+                icon: mdi:shield-sun
+
+          # --- Grafy - vítr ---
+          - type: history-graph
+            title: Vítr (24h)
+            hours_to_show: 24
+            entities:
+              - entity: sensor.misol_rychlost_vetru
+                name: Rychlost
+              - entity: sensor.misol_narazy_vetru
+                name: Nárazy
+
+          - type: history-graph
+            title: Směr větru (24h)
+            hours_to_show: 24
+            entities:
+              - entity: sensor.misol_smer_vetru
+                name: Směr (°)
+
+          # =====================================================================
+          # VENKOVNÍ KLIMA - porovnání senzorů
+          # =====================================================================
+          - type: markdown
+            content: "## Venkovní klima — porovnání senzorů"
+
+          - type: horizontal-stack
+            cards:
+              # --- Aqara N1 (anti-radiation shield) ---
+              - type: entities
+                title: "Aqara N1 (stínění)"
+                show_header_toggle: false
+                entities:
+                  - entity: sensor.meteo_venek_temperature
+                    name: Teplota
+                  - entity: sensor.meteo_venek_humidity
+                    name: Vlhkost
+                  - entity: sensor.meteo_venek_pressure
+                    name: Tlak
+                  - entity: sensor.meteo_venek_battery
+                    name: Baterie
+
+              # --- Misol WN90LP (střecha) ---
+              - type: entities
+                title: "Misol WN90LP (střecha)"
+                show_header_toggle: false
+                entities:
+                  - entity: sensor.misol_teplota
+                    name: Teplota
+                  - entity: sensor.misol_vlhkost
+                    name: Vlhkost
+                  - entity: sensor.misol_atmosfericky_tlak
+                    name: Tlak
+
+          # --- Graf teploty - porovnání ---
+          - type: history-graph
+            title: Teplota - porovnání (24h)
+            hours_to_show: 24
+            entities:
+              - entity: sensor.meteo_venek_temperature
+                name: Aqara N1
+              - entity: sensor.misol_teplota
+                name: Misol střecha
+              - entity: sensor.huemotion_lux_south_temperature
+                name: Hue jih
+
+          # --- Graf vlhkosti ---
+          - type: history-graph
+            title: Vlhkost (24h)
+            hours_to_show: 24
+            entities:
+              - entity: sensor.meteo_venek_humidity
+                name: Aqara N1
+              - entity: sensor.misol_vlhkost
+                name: Misol střecha
+
+          # --- Graf tlaku ---
+          - type: history-graph
+            title: Atmosférický tlak (24h)
+            hours_to_show: 24
+            entities:
+              - entity: sensor.meteo_venek_pressure
+                name: Aqara N1
+              - entity: sensor.misol_atmosfericky_tlak
+                name: Misol střecha
+
+          # =====================================================================
+          # JIŽNÍ FASÁDA - Hue Motion & Lux
+          # =====================================================================
+          - type: markdown
+            content: "## Jižní fasáda — Hue Motion & Lux"
+
+          - type: horizontal-stack
+            cards:
+              - type: entity
+                entity: sensor.huemotion_lux_south_temperature
+                name: Teplota
+                icon: mdi:thermometer
+              - type: entity
+                entity: sensor.huemotion_lux_south_illuminance
+                name: Osvětlení
+                icon: mdi:brightness-5
+              - type: entity
+                entity: binary_sensor.huemotion_lux_south_occupancy
+                name: Pohyb
+                icon: mdi:motion-sensor
+              - type: entity
+                entity: sensor.huemotion_lux_south_battery
+                name: Baterie
+                icon: mdi:battery
+
+          # --- Graf osvětlení - porovnání střecha vs jih ---
+          - type: history-graph
+            title: Osvětlení - střecha vs jih (24h)
+            hours_to_show: 24
+            entities:
+              - entity: sensor.misol_osvetleni
+                name: Misol (střecha)
+              - entity: sensor.huemotion_lux_south_illuminance
+                name: Hue (jih)
+
+          # --- Graf UV ---
+          - type: history-graph
+            title: UV index (24h)
+            hours_to_show: 24
+            entities:
+              - entity: sensor.misol_uv_index
+                name: UV index

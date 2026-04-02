@@ -1,0 +1,162 @@
+# =============================================================================
+# Misol WN90LP - Home Assistant Modbus konfigurace
+# Firmware: Modbus RTU Protocol V1.0.1
+# Komunikace: Modbus TCP (via Waveshare RS485-to-ETH), Holding registers (FC3)
+# =============================================================================
+#
+# DŮLEŽITÉ:
+#   - Slave ID = 144 (0x90) - default z výroby
+#   - Waveshare RS485-to-ETH(B) bridge na pevné IP
+#   - Holding registers (FC3) - všechny senzory read-only
+#   - 0-based addressing: address 357 = register 0x0165
+#   - Invalid hodnoty: 0xFFFF (65535) pro většinu, 0x7FF (2047) pro teplotu
+#
+# Přidej do configuration.yaml:
+#   modbus: !include modbus_misol.yaml
+# (nebo přidej jako další položku do existujícího modbus listu)
+# =============================================================================
+
+- name: misol_wn90lp
+  type: tcp
+  host: !secret misol_host
+  port: 4196
+  delay: 1
+  timeout: 10
+  retries: 3
+  message_wait_milliseconds: 300
+
+  # ---------------------------------------------------------------------------
+  # SENZORY - Holding registry (read-only, function code 3)
+  # ---------------------------------------------------------------------------
+  sensors:
+
+    # === OSVĚTLENÍ & UV (scan 30s) ===
+
+    - name: "Misol Osvětlení"
+      unique_id: misol_light
+      address: 357            # 0x0165 Light
+      slave: 144
+      input_type: holding
+      data_type: uint16
+      scale: 10
+      device_class: illuminance
+      unit_of_measurement: "lx"
+      state_class: measurement
+      precision: 0
+      scan_interval: 30
+      nan_value: 65535
+
+    - name: "Misol UV index"
+      unique_id: misol_uv_index
+      address: 358            # 0x0166 UV index
+      slave: 144
+      input_type: holding
+      data_type: uint16
+      scale: 0.1
+      unit_of_measurement: "UV"
+      state_class: measurement
+      precision: 1
+      scan_interval: 30
+      nan_value: 65535
+
+    # === TEPLOTA & VLHKOST (scan 30s) ===
+
+    - name: "Misol Teplota"
+      unique_id: misol_temperature
+      address: 359            # 0x0167 Temperature (raw with +400 offset)
+      slave: 144
+      input_type: holding
+      data_type: uint16
+      scale: 0.1
+      offset: -40
+      device_class: temperature
+      unit_of_measurement: "°C"
+      state_class: measurement
+      precision: 1
+      scan_interval: 30
+      nan_value: 2047
+
+    - name: "Misol Vlhkost"
+      unique_id: misol_humidity
+      address: 360            # 0x0168 Humidity
+      slave: 144
+      input_type: holding
+      data_type: uint16
+      device_class: humidity
+      unit_of_measurement: "%"
+      state_class: measurement
+      precision: 0
+      scan_interval: 30
+      nan_value: 65535
+
+    # === VÍTR (scan 15s - rychle se mění) ===
+
+    - name: "Misol Rychlost větru"
+      unique_id: misol_wind_speed
+      address: 361            # 0x0169 Wind speed
+      slave: 144
+      input_type: holding
+      data_type: uint16
+      scale: 0.1
+      device_class: wind_speed
+      unit_of_measurement: "m/s"
+      state_class: measurement
+      precision: 1
+      scan_interval: 15
+      nan_value: 65535
+
+    - name: "Misol Nárazy větru"
+      unique_id: misol_gust_speed
+      address: 362            # 0x016A Gust speed
+      slave: 144
+      input_type: holding
+      data_type: uint16
+      scale: 0.1
+      device_class: wind_speed
+      unit_of_measurement: "m/s"
+      state_class: measurement
+      precision: 1
+      scan_interval: 15
+      nan_value: 65535
+
+    - name: "Misol Směr větru"
+      unique_id: misol_wind_direction
+      address: 363            # 0x016B Wind direction (0-359°)
+      slave: 144
+      input_type: holding
+      data_type: uint16
+      unit_of_measurement: "°"
+      state_class: measurement
+      precision: 0
+      scan_interval: 15
+      nan_value: 65535
+
+    # === SRÁŽKY (scan 60s) ===
+
+    - name: "Misol Srážky"
+      unique_id: misol_rainfall
+      address: 364            # 0x016C Rainfall (cumulative)
+      slave: 144
+      input_type: holding
+      data_type: uint16
+      scale: 0.1
+      unit_of_measurement: "mm"
+      state_class: total_increasing
+      precision: 1
+      scan_interval: 60
+
+    # === TLAK (scan 60s) ===
+
+    - name: "Misol Atmosférický tlak"
+      unique_id: misol_pressure
+      address: 365            # 0x016D ABS Pressure
+      slave: 144
+      input_type: holding
+      data_type: uint16
+      scale: 0.1
+      device_class: atmospheric_pressure
+      unit_of_measurement: "hPa"
+      state_class: measurement
+      precision: 1
+      scan_interval: 60
+      nan_value: 65535

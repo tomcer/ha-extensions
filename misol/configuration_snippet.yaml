@@ -1,0 +1,34 @@
+# =============================================================================
+# Misol WN90LP Meteostanice - Přidej tyto řádky do configuration.yaml
+# =============================================================================
+#
+# 1. Zkopíruj *_misol.yaml a dashboard_meteo.yaml do HA /config/
+# 2. Přidej secrets (viz secrets.yaml.example)
+# 3. Přidej tyto řádky do configuration.yaml:
+#
+# POZNÁMKA: Pokud už máš modbus: od Acond, musíš sloučit do jednoho listu!
+#   modbus:
+#     - !include modbus_acond.yaml    # existující
+#     - !include modbus_misol.yaml    # nová
+#
+# Pokud je to první modbus integrace:
+#   modbus: !include modbus_misol.yaml
+# =============================================================================
+
+# Modbus - merge z modbus/ adresáře:
+# (soubory: modbus/modbus_acond.yaml, modbus/modbus_misol.yaml)
+modbus: !include_dir_merge_list modbus/
+
+# Template senzory - merge z templates/ adresáře:
+# (soubory: templates/template_sensors_acond.yaml, templates/template_sensors_misol.yaml)
+template: !include_dir_merge_list templates/
+
+# Dashboard:
+lovelace:
+  dashboards:
+    lovelace-meteo:
+      mode: yaml
+      filename: dashboard_meteo.yaml
+      title: Meteostanice
+      icon: mdi:weather-partly-cloudy
+      require_admin: false

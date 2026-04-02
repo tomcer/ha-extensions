@@ -2,4 +2,5 @@
 .playwright-mcp/
 .claude/
 acond_config.sh
+__pycache__/
 .mcp.json

@@ -1,0 +1,92 @@
+# =============================================================================
+# Acond TČ - REST senzory z Tinycontrol LK3 (elektroměr před TČ)
+# LK3 čte elektroměr přes Modbus RTU, HA čte LK3 přes JSON API.
+# Přidej do configuration.yaml:
+#   rest: !include rest_acond.yaml
+# =============================================================================
+
+- resource: !secret lk3_url
+  scan_interval: 30
+  authentication: basic
+  username: !secret lk3_username
+  password: !secret lk3_password
+  sensor:
+    # --- Elektroměr TČ (Modbus slot 1, readings index 0) ---
+
+    - name: "Acond Příkon celkový"
+      unique_id: acond_power_total
+      value_template: "{{ value_json.modbusReadings[0][6] | float }}"
+      unit_of_measurement: "W"
+      device_class: power
+      state_class: measurement
+      icon: mdi:flash
+
+    - name: "Acond Příkon L1"
+      unique_id: acond_power_l1
+      value_template: "{{ value_json.modbusReadings[0][7] | float }}"
+      unit_of_measurement: "W"
+      device_class: power
+      state_class: measurement
+
+    - name: "Acond Příkon L2"
+      unique_id: acond_power_l2
+      value_template: "{{ value_json.modbusReadings[0][8] | float }}"
+      unit_of_measurement: "W"
+      device_class: power
+      state_class: measurement
+
+    - name: "Acond Příkon L3"
+      unique_id: acond_power_l3
+      value_template: "{{ value_json.modbusReadings[0][9] | float }}"
+      unit_of_measurement: "W"
+      device_class: power
+      state_class: measurement
+
+    - name: "Acond Spotřeba celková"
+      unique_id: acond_energy_total
+      value_template: "{{ value_json.modbusReadings[0][18] | float }}"
+      unit_of_measurement: "kWh"
+      device_class: energy
+      state_class: total_increasing
+      icon: mdi:meter-electric
+
+    - name: "Acond Proud L1"
+      unique_id: acond_current_l1
+      value_template: "{{ value_json.modbusReadings[0][3] | float }}"
+      unit_of_measurement: "A"
+      device_class: current
+      state_class: measurement
+
+    - name: "Acond Proud L2"
+      unique_id: acond_current_l2
+      value_template: "{{ value_json.modbusReadings[0][4] | float }}"
+      unit_of_measurement: "A"
+      device_class: current
+      state_class: measurement
+
+    - name: "Acond Proud L3"
+      unique_id: acond_current_l3
+      value_template: "{{ value_json.modbusReadings[0][5] | float }}"
+      unit_of_measurement: "A"
+      device_class: current
+      state_class: measurement
+
+    - name: "Acond Napětí L1"
+      unique_id: acond_voltage_l1
+      value_template: "{{ value_json.modbusReadings[0][0] | float }}"
+      unit_of_measurement: "V"
+      device_class: voltage
+      state_class: measurement
+
+    - name: "Acond Cos φ"
+      unique_id: acond_power_factor
+      value_template: "{{ value_json.modbusReadings[0][14] | float }}"
+      state_class: measurement
+      icon: mdi:angle-acute
+
+    - name: "Acond Frekvence"
+      unique_id: acond_frequency
+      value_template: "{{ value_json.modbusReadings[0][17] | float }}"
+      unit_of_measurement: "Hz"
+      device_class: frequency
+      state_class: measurement

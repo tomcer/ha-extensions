@@ -9,7 +9,14 @@
 # 5. Přidej tyto řádky do configuration.yaml:
 # =============================================================================
 
+# 6. Přidej do secrets.yaml:
+#      lk3_url: "http://192.168.5.35/json/all.json"
+#      lk3_username: "<uzivatel>"
+#      lk3_password: "<heslo>"
+# =============================================================================
+
 modbus: !include modbus_acond.yaml
+rest: !include rest_acond.yaml
 template: !include template_sensors_acond.yaml
 automation: !include automation_acond.yaml
 command_line: !include command_line_acond.yaml

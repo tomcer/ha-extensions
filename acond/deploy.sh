@@ -22,8 +22,6 @@ fi
 # Deploy YAML configs
 echo "Copying YAML configs..."
 scp -q \
-  "${SCRIPT_DIR}/modbus_acond.yaml" \
-  "${SCRIPT_DIR}/template_sensors_acond.yaml" \
   "${SCRIPT_DIR}/shell_command_acond.yaml" \
   "${SCRIPT_DIR}/command_line_acond.yaml" \
   "${SCRIPT_DIR}/automation_acond.yaml" \
@@ -31,6 +29,18 @@ scp -q \
   "${SCRIPT_DIR}/input_boolean_acond.yaml" \
   "${SCRIPT_DIR}/input_button_acond.yaml" \
   root@${HA_HOST}:${HA_CONFIG}/
+
+# Deploy modbus config to modbus/ directory
+ssh root@${HA_HOST} "mkdir -p ${HA_CONFIG}/modbus"
+scp -q \
+  "${SCRIPT_DIR}/modbus_acond.yaml" \
+  root@${HA_HOST}:${HA_CONFIG}/modbus/
+
+# Deploy template sensors to templates/ directory
+ssh root@${HA_HOST} "mkdir -p ${HA_CONFIG}/templates"
+scp -q \
+  "${SCRIPT_DIR}/template_sensors_acond.yaml" \
+  root@${HA_HOST}:${HA_CONFIG}/templates/
 
 # Deploy scripts
 echo "Copying scripts..."

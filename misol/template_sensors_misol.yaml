@@ -1,0 +1,59 @@
+# =============================================================================
+# Misol WN90LP - Template senzory
+# Odvozené hodnoty: směr větru kompas, UV level, Beaufortova stupnice
+# =============================================================================
+
+- sensor:
+    # --- Směr větru jako kompasová růžice ---
+    - name: "Misol Směr větru kompas"
+      unique_id: misol_wind_direction_compass
+      icon: mdi:compass-rose
+      state: >
+        {% set dir = states('sensor.misol_smer_vetru') | float(-1) %}
+        {% if dir < 0 %}unknown
+        {% elif dir < 22.5 %}S
+        {% elif dir < 67.5 %}SV
+        {% elif dir < 112.5 %}V
+        {% elif dir < 157.5 %}JV
+        {% elif dir < 202.5 %}J
+        {% elif dir < 247.5 %}JZ
+        {% elif dir < 292.5 %}Z
+        {% elif dir < 337.5 %}SZ
+        {% else %}S
+        {% endif %}
+
+    # --- UV index slovní hodnocení ---
+    - name: "Misol UV level"
+      unique_id: misol_uv_level
+      icon: mdi:sun-wireless
+      state: >
+        {% set uv = states('sensor.misol_uv_index') | float(-1) %}
+        {% if uv < 0 %}unknown
+        {% elif uv <= 2 %}Nízký
+        {% elif uv <= 5 %}Střední
+        {% elif uv <= 7 %}Vysoký
+        {% elif uv <= 10 %}Velmi vysoký
+        {% else %}Extrémní
+        {% endif %}
+
+    # --- Beaufortova stupnice ---
+    - name: "Misol Beaufort"
+      unique_id: misol_beaufort
+      icon: mdi:weather-windy
+      state: >
+        {% set w = states('sensor.misol_rychlost_vetru') | float(-1) %}
+        {% if w < 0 %}unknown
+        {% elif w < 0.3 %}0 - Bezvětří
+        {% elif w < 1.6 %}1 - Vánek
+        {% elif w < 3.4 %}2 - Slabý vítr
+        {% elif w < 5.5 %}3 - Mírný vítr
+        {% elif w < 8.0 %}4 - Dosti čerstvý
+        {% elif w < 10.8 %}5 - Čerstvý vítr
+        {% elif w < 13.9 %}6 - Silný vítr
+        {% elif w < 17.2 %}7 - Prudký vítr
+        {% elif w < 20.8 %}8 - Bouřlivý vítr
+        {% elif w < 24.5 %}9 - Vichřice
+        {% elif w < 28.5 %}10 - Silná vichřice
+        {% elif w < 32.7 %}11 - Mohutná vichřice
+        {% else %}12 - Orkán
+        {% endif %}

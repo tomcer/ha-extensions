@@ -32,6 +32,14 @@ views:
                 entity: sensor.acond_teplota_zpatecky
                 name: Zpátečka
                 icon: mdi:thermometer-chevron-down
+              - type: entity
+                entity: sensor.acond_prikon_celkovy
+                name: Příkon
+                icon: mdi:flash
+              - type: entity
+                entity: sensor.acond_spotreba_celkova
+                name: Spotřeba
+                icon: mdi:meter-electric
 
           # =====================================================================
           # IKONY STAVU - plná šířka
@@ -173,6 +181,23 @@ views:
                     name: Bivalence
                   - entity: sensor.acond_teplota_zpatecky_pozadovana
                     name: Zpátečka pož.
+
+              - type: entities
+                title: Elektroměr TČ
+                show_header_toggle: false
+                entities:
+                  - entity: sensor.acond_prikon_celkovy
+                    name: Příkon
+                  - entity: sensor.acond_prikon_l1
+                    name: P L1
+                  - entity: sensor.acond_prikon_l2
+                    name: P L2
+                  - entity: sensor.acond_prikon_l3
+                    name: P L3
+                  - entity: sensor.acond_napeti_l1
+                    name: Napětí
+                  - entity: sensor.acond_spotreba_celkova
+                    name: Spotřeba
 
               - type: entities
                 title: Diagnostika
