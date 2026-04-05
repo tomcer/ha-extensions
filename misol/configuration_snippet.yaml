@@ -24,6 +24,15 @@ modbus: !include_dir_merge_list modbus/
 template: !include_dir_merge_list templates/
 
 # Dashboard:
+# Utility meter pro srážky:
+utility_meter: !include utility_meter_misol.yaml
+
+# REST senzory (OWM):
+# Přidej do rest: listu (nebo !include_dir_merge_list rest/)
+rest:
+  - !include rest_acond.yaml
+  - !include rest_misol.yaml
+
 lovelace:
   dashboards:
     lovelace-meteo:

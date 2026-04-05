@@ -23,6 +23,7 @@ fi
 echo "Copying YAML configs..."
 scp -q \
   "${SCRIPT_DIR}/dashboard_meteo.yaml" \
+  "${SCRIPT_DIR}/utility_meter_misol.yaml" \
   root@${HA_HOST}:${HA_CONFIG}/
 
 # Deploy modbus config to modbus/ directory
@@ -38,6 +39,13 @@ ssh root@${HA_HOST} "mkdir -p ${HA_CONFIG}/templates"
 scp -q \
   "${SCRIPT_DIR}/template_sensors_misol.yaml" \
   root@${HA_HOST}:${HA_CONFIG}/templates/
+
+# Deploy REST sensors to rest/ directory
+echo "Copying REST config..."
+ssh root@${HA_HOST} "mkdir -p ${HA_CONFIG}/rest"
+scp -q \
+  "${SCRIPT_DIR}/rest_misol.yaml" \
+  root@${HA_HOST}:${HA_CONFIG}/rest/
 
 # Check if secrets contain misol entries
 MISSING_SECRETS=0

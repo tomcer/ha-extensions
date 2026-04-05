@@ -1,0 +1,24 @@
+# =============================================================================
+# Misol WN90LP - Utility meter pro statistiku srážek
+# =============================================================================
+
+misol_srazky_denne:
+  source: sensor.misol_srazky
+  name: "Misol Srážky denně"
+  unique_id: misol_rainfall_daily
+  cycle: daily
+  periodically_resetting: false
+
+misol_srazky_tydne:
+  source: sensor.misol_srazky
+  name: "Misol Srážky týdně"
+  unique_id: misol_rainfall_weekly
+  cycle: weekly
+  periodically_resetting: false
+
+misol_srazky_mesicne:
+  source: sensor.misol_srazky
+  name: "Misol Srážky měsíčně"
+  unique_id: misol_rainfall_monthly
+  cycle: monthly
+  periodically_resetting: false

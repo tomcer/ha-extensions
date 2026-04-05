@@ -22,6 +22,41 @@
         {% else %}S
         {% endif %}
 
+    # --- Rychlost větru v uzlech (kn) ---
+    - name: "Misol Rychlost větru kn"
+      unique_id: misol_wind_speed_knots
+      icon: mdi:sail-boat
+      unit_of_measurement: "kn"
+      state_class: measurement
+      state: >
+        {% set w = states('sensor.misol_rychlost_vetru') | float(-1) %}
+        {% if w < 0 %}unknown
+        {% else %}{{ (w * 1.9438444924 ) | round(1) }}
+        {% endif %}
+
+    # --- Nárazy větru v uzlech (kn) ---
+    - name: "Misol Nárazy větru kn"
+      unique_id: misol_gust_speed_knots
+      icon: mdi:weather-windy-variant
+      unit_of_measurement: "kn"
+      state_class: measurement
+      state: >
+        {% set w = states('sensor.misol_narazy_vetru') | float(-1) %}
+        {% if w < 0 %}unknown
+        {% else %}{{ (w * 1.9438444924) | round(1) }}
+        {% endif %}
+
+    # --- Prší? (kumulativní srážky se zvýšily v posledních 5 min) ---
+    - name: "Misol Prší"
+      unique_id: misol_is_raining
+      icon: mdi:weather-pouring
+      state: >
+        {% set last_change = states.sensor.misol_srazky.last_changed %}
+        {% if last_change is defined and states('sensor.misol_srazky') not in ['unavailable', 'unknown'] %}
+          {{ (now() - last_change).total_seconds() < 300 and states('sensor.misol_srazky') | float(0) > 0 }}
+        {% else %}False
+        {% endif %}
+
     # --- UV index slovní hodnocení ---
     - name: "Misol UV level"
       unique_id: misol_uv_level

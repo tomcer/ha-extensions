@@ -98,7 +98,6 @@
       input_type: holding
       data_type: uint16
       scale: 0.1
-      device_class: wind_speed
       unit_of_measurement: "m/s"
       state_class: measurement
       precision: 1
@@ -112,7 +111,6 @@
       input_type: holding
       data_type: uint16
       scale: 0.1
-      device_class: wind_speed
       unit_of_measurement: "m/s"
       state_class: measurement
       precision: 1

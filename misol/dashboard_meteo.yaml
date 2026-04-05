@@ -88,17 +88,45 @@ views:
                 name: Beaufort
                 icon: mdi:weather-windy
               - type: entity
+                entity: sensor.misol_rychlost_vetru_kn
+                name: Vítr (kn)
+                icon: mdi:sail-boat
+              - type: entity
+                entity: sensor.misol_narazy_vetru_kn
+                name: Nárazy (kn)
+                icon: mdi:weather-windy-variant
+              - type: entity
                 entity: sensor.misol_smer_vetru
                 name: "Směr (°)"
                 icon: mdi:compass
 
-          # --- Srážky & Tlak ---
+          # --- Srážky ---
           - type: horizontal-stack
             cards:
               - type: entity
                 entity: sensor.misol_srazky
-                name: Srážky (kumulativní)
+                name: Celkem (kumulat.)
                 icon: mdi:weather-rainy
+              - type: entity
+                entity: sensor.misol_srazky_denne
+                name: Dnes
+                icon: mdi:weather-rainy
+              - type: entity
+                entity: sensor.misol_srazky_tydne
+                name: Tento týden
+                icon: mdi:weather-rainy
+              - type: entity
+                entity: sensor.misol_srazky_mesicne
+                name: Tento měsíc
+                icon: mdi:weather-rainy
+              - type: entity
+                entity: sensor.misol_prsi
+                name: Prší?
+                icon: mdi:weather-pouring
+
+          # --- Tlak ---
+          - type: horizontal-stack
+            cards:
               - type: entity
                 entity: sensor.misol_atmosfericky_tlak
                 name: Tlak (střecha)
@@ -249,3 +277,77 @@ views:
             entities:
               - entity: sensor.misol_uv_index
                 name: UV index
+
+          # --- Graf srážek ---
+          - type: history-graph
+            title: Srážky denně (7d)
+            hours_to_show: 168
+            entities:
+              - entity: sensor.misol_srazky_denne
+                name: Denní úhrn
+
+          # =====================================================================
+          # OPENWEATHERMAP - porovnání s online předpovědí
+          # =====================================================================
+          - type: markdown
+            content: "## OpenWeatherMap — porovnání"
+
+          - type: horizontal-stack
+            cards:
+              - type: entity
+                entity: sensor.owm_pocasi
+                name: Počasí
+                icon: mdi:weather-partly-cloudy
+              - type: entity
+                entity: sensor.owm_teplota
+                name: Teplota
+                icon: mdi:thermometer
+              - type: entity
+                entity: sensor.owm_vlhkost
+                name: Vlhkost
+                icon: mdi:water-percent
+              - type: entity
+                entity: sensor.owm_tlak
+                name: Tlak
+                icon: mdi:gauge
+              - type: entity
+                entity: sensor.owm_oblacnost
+                name: Oblačnost
+                icon: mdi:cloud
+
+          - type: horizontal-stack
+            cards:
+              - type: entity
+                entity: sensor.owm_rychlost_vetru
+                name: Vítr OWM
+                icon: mdi:weather-windy
+              - type: entity
+                entity: sensor.owm_narazy_vetru
+                name: Nárazy OWM
+                icon: mdi:weather-windy-variant
+              - type: entity
+                entity: sensor.owm_smer_vetru
+                name: Směr OWM
+                icon: mdi:compass
+
+          # --- Porovnání teplota: lokální vs OWM ---
+          - type: history-graph
+            title: Teplota - lokální vs OWM (24h)
+            hours_to_show: 24
+            entities:
+              - entity: sensor.meteo_venek_temperature
+                name: Aqara N1
+              - entity: sensor.misol_teplota
+                name: Misol střecha
+              - entity: sensor.owm_teplota
+                name: OWM
+
+          # --- Porovnání vítr: lokální vs OWM ---
+          - type: history-graph
+            title: Vítr - lokální vs OWM (24h)
+            hours_to_show: 24
+            entities:
+              - entity: sensor.misol_rychlost_vetru
+                name: Misol
+              - entity: sensor.owm_rychlost_vetru
+                name: OWM

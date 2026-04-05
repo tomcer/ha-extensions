@@ -1,0 +1,61 @@
+# =============================================================================
+# OpenWeatherMap - REST senzory pro porovnání s lokální meteostanicí
+# API: https://api.openweathermap.org/data/2.5/weather
+# =============================================================================
+
+- resource: !secret owm_url
+  scan_interval: 300
+  sensor:
+    - name: "OWM Teplota"
+      unique_id: owm_temperature
+      value_template: "{{ value_json.main.temp | round(1) }}"
+      device_class: temperature
+      unit_of_measurement: "°C"
+      state_class: measurement
+
+    - name: "OWM Vlhkost"
+      unique_id: owm_humidity
+      value_template: "{{ value_json.main.humidity }}"
+      device_class: humidity
+      unit_of_measurement: "%"
+      state_class: measurement
+
+    - name: "OWM Tlak"
+      unique_id: owm_pressure
+      value_template: "{{ value_json.main.pressure }}"
+      device_class: atmospheric_pressure
+      unit_of_measurement: "hPa"
+      state_class: measurement
+
+    - name: "OWM Rychlost větru"
+      unique_id: owm_wind_speed
+      value_template: "{{ value_json.wind.speed | round(1) }}"
+      unit_of_measurement: "m/s"
+      state_class: measurement
+      icon: mdi:weather-windy
+
+    - name: "OWM Nárazy větru"
+      unique_id: owm_wind_gust
+      value_template: "{{ value_json.wind.gust | default(0) | round(1) }}"
+      unit_of_measurement: "m/s"
+      state_class: measurement
+      icon: mdi:weather-windy-variant
+
+    - name: "OWM Směr větru"
+      unique_id: owm_wind_direction
+      value_template: "{{ value_json.wind.deg }}"
+      unit_of_measurement: "°"
+      state_class: measurement
+      icon: mdi:compass
+
+    - name: "OWM Oblačnost"
+      unique_id: owm_clouds
+      value_template: "{{ value_json.clouds.all }}"
+      unit_of_measurement: "%"
+      state_class: measurement
+      icon: mdi:cloud
+
+    - name: "OWM Počasí"
+      unique_id: owm_weather_description
+      value_template: "{{ value_json.weather[0].description }}"
+      icon: mdi:weather-partly-cloudy

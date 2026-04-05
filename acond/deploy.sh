@@ -42,6 +42,12 @@ scp -q \
   "${SCRIPT_DIR}/template_sensors_acond.yaml" \
   root@${HA_HOST}:${HA_CONFIG}/templates/
 
+# Deploy REST config to rest/ directory
+ssh root@${HA_HOST} "mkdir -p ${HA_CONFIG}/rest"
+scp -q \
+  "${SCRIPT_DIR}/rest_acond.yaml" \
+  root@${HA_HOST}:${HA_CONFIG}/rest/
+
 # Deploy scripts
 echo "Copying scripts..."
 ssh root@${HA_HOST} "mkdir -p ${HA_CONFIG}/scripts"
