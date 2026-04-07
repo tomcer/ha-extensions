@@ -3,6 +3,10 @@
 # Zdroje: Misol WN90LP (střecha), Aqara N1 (venku), Hue Motion (jih)
 # =============================================================================
 
+resources:
+  - url: /hacsfiles/compass-card/compass-card.js
+    type: module
+
 views:
   - title: Meteostanice
     icon: mdi:weather-partly-cloudy
@@ -50,36 +54,61 @@ views:
 
           - type: horizontal-stack
             cards:
-              # --- Vítr ---
-              - type: gauge
-                entity: sensor.misol_rychlost_vetru
-                name: Rychlost větru
-                needle: true
-                min: 0
-                max: 40
-                severity:
-                  green: 0
-                  yellow: 8
-                  red: 17
+              # --- Kompasová růžice ---
+              - type: custom:compass-card
+                header:
+                  title:
+                    value: Směr větru
+                    show: true
+                  icon:
+                    value: mdi:compass-rose
+                    show: true
+                indicator_sensors:
+                  - sensor: sensor.misol_smer_vetru
+                    indicator:
+                      image: arrow_outward
+                    state_abbreviation:
+                      show: true
+                  - sensor: sensor.owm_smer_vetru
+                    indicator:
+                      image: circle
+                      color: '#2196F3'
+                    state_abbreviation:
+                      show: false
+                value_sensors:
+                  - sensor: sensor.misol_rychlost_vetru
+                  - sensor: sensor.misol_narazy_vetru
+                  - sensor: sensor.misol_rychlost_vetru_kn
+                language: cz
+                compass:
+                  north:
+                    show: true
+                  circle:
+                    show: true
 
-              # --- Nárazy ---
-              - type: gauge
-                entity: sensor.misol_narazy_vetru
-                name: Nárazy
-                needle: true
-                min: 0
-                max: 40
-                severity:
-                  green: 0
-                  yellow: 8
-                  red: 17
-
-              # --- Směr větru ---
-              - type: entity
-                entity: sensor.misol_smer_vetru_kompas
-                name: Směr větru
-                icon: mdi:compass-rose
-                attribute: null
+              # --- Vítr gauges ---
+              - type: vertical-stack
+                cards:
+                  - type: gauge
+                    entity: sensor.misol_rychlost_vetru
+                    name: Rychlost větru
+                    needle: true
+                    min: 0
+                    max: 40
+                    severity:
+                      green: 0
+                      yellow: 8
+                      red: 17
+                  - type: gauge
+                    entity: sensor.misol_narazy_vetru
+                    name: Nárazy
+                    needle: true
+                    min: 0
+                    max: 40
+                    severity:
+                      green: 0
+                      yellow: 8
+                      red: 17
 
           - type: horizontal-stack
             cards:
@@ -96,9 +125,9 @@ views:
                 name: Nárazy (kn)
                 icon: mdi:weather-windy-variant
               - type: entity
-                entity: sensor.misol_smer_vetru
-                name: "Směr (°)"
-                icon: mdi:compass
+                entity: sensor.misol_smer_vetru_kompas
+                name: Směr
+                icon: mdi:compass-rose
 
           # --- Srážky ---
           - type: horizontal-stack
