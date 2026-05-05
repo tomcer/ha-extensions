@@ -6,6 +6,10 @@
 resources:
   - url: /hacsfiles/compass-card/compass-card.js
     type: module
+  - url: /hacsfiles/apexcharts-card/apexcharts-card.js
+    type: module
+  - url: /hacsfiles/plotly-graph-card/plotly-graph-card.js
+    type: module
 
 views:
   - title: Meteostanice
@@ -19,14 +23,16 @@ views:
           # =====================================================================
           # STAVOVÁ LIŠTA - přehled klíčových hodnot
           # =====================================================================
-          - type: horizontal-stack
+          - type: grid
+            columns: 3
+            square: false
             cards:
               - type: entity
-                entity: sensor.meteo_venek_temperature
+                entity: sensor.misol_teplota
                 name: Venku
                 icon: mdi:thermometer
               - type: entity
-                entity: sensor.meteo_venek_humidity
+                entity: sensor.misol_vlhkost
                 name: Vlhkost
                 icon: mdi:water-percent
               - type: entity
@@ -110,7 +116,9 @@ views:
                       yellow: 8
                       red: 17
 
-          - type: horizontal-stack
+          - type: grid
+            columns: 2
+            square: false
             cards:
               - type: entity
                 entity: sensor.misol_beaufort
@@ -130,12 +138,10 @@ views:
                 icon: mdi:compass-rose
 
           # --- Srážky ---
-          - type: horizontal-stack
+          - type: grid
+            columns: 3
+            square: false
             cards:
-              - type: entity
-                entity: sensor.misol_srazky
-                name: Celkem (kumulat.)
-                icon: mdi:weather-rainy
               - type: entity
                 entity: sensor.misol_srazky_denne
                 name: Dnes
@@ -149,21 +155,17 @@ views:
                 name: Tento měsíc
                 icon: mdi:weather-rainy
               - type: entity
+                entity: sensor.misol_intenzita_deste
+                name: Intenzita
+                icon: mdi:weather-pouring
+              - type: entity
                 entity: sensor.misol_prsi
                 name: Prší?
                 icon: mdi:weather-pouring
-
-          # --- Tlak ---
-          - type: horizontal-stack
-            cards:
               - type: entity
-                entity: sensor.misol_atmosfericky_tlak
-                name: Tlak (střecha)
-                icon: mdi:gauge
-              - type: entity
-                entity: sensor.meteo_venek_pressure
-                name: Tlak (Aqara)
-                icon: mdi:gauge
+                entity: sensor.misol_srazky
+                name: Kumulat.
+                icon: mdi:weather-rainy
 
           # --- Osvětlení & UV ---
           - type: horizontal-stack
@@ -181,22 +183,88 @@ views:
                 name: UV level
                 icon: mdi:shield-sun
 
-          # --- Grafy - vítr ---
-          - type: history-graph
-            title: Vítr (24h)
+          # --- Vítr - rychlost + směr se šipkami (Windy styl) ---
+          - type: custom:plotly-graph
             hours_to_show: 24
+            refresh_interval: 60
             entities:
               - entity: sensor.misol_rychlost_vetru
                 name: Rychlost
+                fill: tozeroy
+                fillcolor: rgba(79, 195, 247, 0.15)
+                line:
+                  color: rgba(79, 195, 247, 0.8)
+                  width: 1.5
+                filters:
+                  - resample: 15m
+                  - store_var: wind_speed
               - entity: sensor.misol_narazy_vetru
                 name: Nárazy
-
-          - type: history-graph
-            title: Směr větru (24h)
-            hours_to_show: 24
-            entities:
+                line:
+                  color: rgba(255, 112, 67, 0.6)
+                  width: 1
+                  dash: dot
+                filters:
+                  - resample: 15m
               - entity: sensor.misol_smer_vetru
-                name: Směr (°)
+                name: Směr
+                yaxis: y2
+                mode: markers
+                marker:
+                  symbol: arrow-bar-up
+                  size: 10
+                  angleref: up
+                  color: $fn({vars}) => { const s = vars.wind_speed; if (!s) return []; return s.ys.map(v => { const w = parseFloat(v); if (w < 2) return 'rgb(130,180,230)'; if (w < 4) return 'rgb(60,170,100)'; if (w < 8) return 'rgb(240,200,40)'; if (w < 12) return 'rgb(240,130,40)'; return 'rgb(220,50,50)'; }); }
+                  angle: $fn({ys}) => ys.map(v => (parseFloat(v) + 180) % 360)
+                filters:
+                  - resample: 15m
+            layout:
+              height: 300
+              margin:
+                l: 40
+                r: 40
+                t: 30
+                b: 30
+              title:
+                text: Vítr – rychlost a směr (24h)
+                font:
+                  size: 13
+              legend:
+                x: 0
+                y: 1.15
+                orientation: h
+                font:
+                  size: 10
+              yaxis:
+                title:
+                  text: m/s
+                fixedrange: true
+                rangemode: tozero
+              yaxis2:
+                overlaying: y
+                side: right
+                range:
+                  - 0
+                  - 360
+                fixedrange: true
+                tickvals:
+                  - 0
+                  - 45
+                  - 90
+                  - 135
+                  - 180
+                  - 225
+                  - 270
+                  - 315
+                ticktext:
+                  - S
+                  - SV
+                  - V
+                  - JV
+                  - J
+                  - JZ
+                  - Z
+                  - SZ
 
           # =====================================================================
           # VENKOVNÍ KLIMA - porovnání senzorů
@@ -270,7 +338,9 @@ views:
           - type: markdown
             content: "## Jižní fasáda — Hue Motion & Lux"
 
-          - type: horizontal-stack
+          - type: grid
+            columns: 2
+            square: false
             cards:
               - type: entity
                 entity: sensor.huemotion_lux_south_temperature
@@ -307,13 +377,121 @@ views:
               - entity: sensor.misol_uv_index
                 name: UV index
 
-          # --- Graf srážek ---
-          - type: history-graph
-            title: Srážky denně (7d)
-            hours_to_show: 168
+          # --- Graf intenzity deště (plotly - zoom) ---
+          - type: custom:plotly-graph
+            hours_to_show: 120
+            refresh_interval: 120
             entities:
+              - entity: sensor.misol_intenzita_deste
+                name: Intenzita (mm/h)
+                type: bar
+                marker:
+                  color: rgba(66, 165, 245, 0.8)
+                filters:
+                  - resample: 5m
+            layout:
+              height: 350
+              margin:
+                l: 50
+                r: 20
+                t: 30
+                b: 40
+              title:
+                text: Intenzita deště (5d – zoomuj myší)
+                font:
+                  size: 14
+              yaxis:
+                title:
+                  text: mm/h
+                fixedrange: true
+                rangemode: tozero
+              xaxis:
+                rangeslider:
+                  visible: true
+                  thickness: 0.08
+
+          # --- Denní úhrny srážek (7d) ---
+          - type: custom:apexcharts-card
+            header:
+              title: Denní úhrny srážek (7d)
+              show: true
+            graph_span: 7d
+            yaxis:
+              - id: daily
+                min: 0
+                apex_config:
+                  decimalsInFloat: 1
+                  title:
+                    text: "mm"
+            apex_config:
+              chart:
+                height: 160px
+            series:
               - entity: sensor.misol_srazky_denne
                 name: Denní úhrn
+                type: column
+                color: '#1565C0'
+                yaxis_id: daily
+                group_by:
+                  func: max
+                  duration: 1d
+
+          # =====================================================================
+          # OPENWEATHERMAP - předpověď srážek 60 min (OneCall API 3.0)
+          # =====================================================================
+          - type: markdown
+            content: "## OpenWeatherMap — předpověď srážek (60 min)"
+
+          - type: grid
+            columns: 3
+            square: false
+            cards:
+              - type: entity
+                entity: sensor.owm_predpoved_deste_popis
+                name: Předpověď
+                icon: mdi:weather-rainy
+              - type: entity
+                entity: sensor.owm_predpoved_srazek_60min
+                name: Celkem 1h
+                icon: mdi:water
+              - type: entity
+                entity: sensor.owm_predpoved_srazek_peak_60min
+                name: Maximum
+                icon: mdi:weather-pouring
+
+          - type: custom:apexcharts-card
+            header:
+              title: "Minutová předpověď srážek (následujících 60 min)"
+              show: true
+            graph_span: 1h
+            span:
+              start: minute
+            apex_config:
+              chart:
+                height: 220px
+              xaxis:
+                type: datetime
+              dataLabels:
+                enabled: false
+              tooltip:
+                x:
+                  format: HH:mm
+            yaxis:
+              - id: rain
+                min: 0
+                apex_config:
+                  decimalsInFloat: 1
+                  title:
+                    text: mm/h
+            series:
+              - entity: sensor.owm_predpoved_srazek_60min
+                name: Předpověď
+                type: column
+                color: '#1976D2'
+                yaxis_id: rain
+                data_generator: |
+                  const m = entity.attributes.minutely || [];
+                  return m.map(e => [e.dt * 1000, e.precipitation]);
 
           # =====================================================================
           # OPENWEATHERMAP - porovnání s online předpovědí
@@ -321,7 +499,9 @@ views:
           - type: markdown
             content: "## OpenWeatherMap — porovnání"
 
-          - type: horizontal-stack
+          - type: grid
+            columns: 3
+            square: false
             cards:
               - type: entity
                 entity: sensor.owm_pocasi
@@ -343,9 +523,6 @@ views:
                 entity: sensor.owm_oblacnost
                 name: Oblačnost
                 icon: mdi:cloud
-
-          - type: horizontal-stack
-            cards:
               - type: entity
                 entity: sensor.owm_rychlost_vetru
                 name: Vítr OWM

@@ -1,0 +1,32 @@
+# =============================================================================
+# Misol WN90LP - Derivative senzory
+# Intenzita deště odvozená z kumulativních srážek
+# =============================================================================
+#
+# Přidej do configuration.yaml:
+#   sensor:
+#     - platform: derivative
+#       ...
+# NEBO include celý soubor (pozor, derivative je pod "sensor:" platformou)
+# =============================================================================
+
+# --- Intenzita deště (mm/h) ---
+# Derivace kumulativních srážek s 5min klouzavým oknem
+# Výsledek: aktuální intenzita deště v mm/h
+- platform: derivative
+  source: sensor.misol_srazky
+  name: "Misol Intenzita deště"
+  unique_id: misol_rain_rate
+  round: 1
+  unit_time: h
+  time_window: "00:05:00"
+
+# --- Trend atmosférického tlaku (hPa/h) ---
+# Pokles > 2 hPa/h indikuje příchod fronty/bouřky
+- platform: derivative
+  source: sensor.misol_atmosfericky_tlak
+  name: "Misol Tlak trend"
+  unique_id: misol_pressure_trend
+  round: 2
+  unit_time: h
+  time_window: "01:00:00"

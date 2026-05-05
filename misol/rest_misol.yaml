@@ -59,3 +59,39 @@
       unique_id: owm_weather_description
       value_template: "{{ value_json.weather[0].description }}"
       icon: mdi:weather-partly-cloudy
+
+# =============================================================================
+# OWM OneCall 3.0 - minutová předpověď srážek (60 min)
+# https://api.openweathermap.org/data/3.0/onecall
+# =============================================================================
+- resource: !secret owm_onecall_url
+  scan_interval: 300
+  sensor:
+    - name: "OWM Předpověď srážek 60min"
+      unique_id: owm_rain_forecast_60min_total
+      value_template: >-
+        {% set m = value_json.minutely | default([]) %}
+        {% if m | length > 0 %}
+          {{ (m | map(attribute='precipitation') | sum / 60) | round(2) }}
+        {% else %}
+          0
+        {% endif %}
+      unit_of_measurement: "mm"
+      device_class: precipitation
+      state_class: measurement
+      icon: mdi:weather-rainy
+      json_attributes:
+        - minutely
+
+    - name: "OWM Předpověď srážek peak 60min"
+      unique_id: owm_rain_forecast_60min_peak
+      value_template: >-
+        {% set m = value_json.minutely | default([]) %}
+        {% if m | length > 0 %}
+          {{ m | map(attribute='precipitation') | max | round(2) }}
+        {% else %}
+          0
+        {% endif %}
+      unit_of_measurement: "mm/h"
+      state_class: measurement
+      icon: mdi:weather-pouring

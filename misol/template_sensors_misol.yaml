@@ -71,6 +71,52 @@
         {% else %}Extrémní
         {% endif %}
 
+    # --- Intenzita deště slovní hodnocení ---
+    - name: "Misol Intenzita deště popis"
+      unique_id: misol_rain_intensity_desc
+      icon: mdi:weather-pouring
+      state: >
+        {% set r = states('sensor.misol_intenzita_deste') | float(0) %}
+        {% if r == 0 %}Neprší
+        {% elif r < 0.5 %}Mrholení
+        {% elif r < 2.5 %}Slabý déšť
+        {% elif r < 7.5 %}Mírný déšť
+        {% elif r < 15 %}Silný déšť
+        {% elif r < 30 %}Velmi silný déšť
+        {% else %}Přívalový déšť
+        {% endif %}
+
+    # --- Minuty do začátku deště (z OWM OneCall) ---
+    # state vrací počet minut do >0.1 mm/h, nebo -1 pokud do 60 min nepředpokládá déšť
+    - name: "OWM Začátek deště za"
+      unique_id: owm_rain_start_minutes
+      icon: mdi:weather-rainy
+      unit_of_measurement: "min"
+      state_class: measurement
+      state: >
+        {% set m = state_attr('sensor.owm_predpoved_srazek_60min', 'minutely') %}
+        {% if m %}
+          {% set ns = namespace(idx=-1) %}
+          {% for entry in m %}
+            {% if ns.idx < 0 and (entry.precipitation | float(0)) > 0.1 %}
+              {% set ns.idx = loop.index0 %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.idx }}
+        {% else %}-1{% endif %}
+
+    # --- Slovní popis předpovědi deště (60 min) ---
+    - name: "OWM Předpověď deště popis"
+      unique_id: owm_rain_forecast_desc
+      icon: mdi:weather-rainy
+      state: >
+        {% set start = states('sensor.owm_zacatek_deste_za') | int(-1) %}
+        {% set total = states('sensor.owm_predpoved_srazek_60min') | float(0) %}
+        {% if start < 0 %}Žádný déšť do 1h
+        {% elif start == 0 %}Prší ({{ total }} mm/h)
+        {% else %}Déšť za {{ start }} min ({{ total }} mm/h celkem)
+        {% endif %}
+
     # --- Beaufortova stupnice ---
     - name: "Misol Beaufort"
       unique_id: misol_beaufort
@@ -92,3 +138,30 @@
         {% elif w < 32.7 %}11 - Mohutná vichřice
         {% else %}12 - Orkán
         {% endif %}
+
+- binary_sensor:
+    # --- Slunce svítí na západní fasádu ---
+    # Misol je horizontální (střecha), nediferencuje fasády → odvození
+    # z polohy slunce + lux. Pro CZ (lat ~50°): odpoledne sluníčko jde
+    # přes 200° (JZ) až ~285° (Z/ZSZ), elevation klesá od ~40° do horizontu.
+    - name: "Slunce na západní fasádu"
+      unique_id: sun_on_west_facade
+      device_class: light
+      icon: mdi:weather-sunset
+      state: >
+        {% set az = state_attr('sun.sun', 'azimuth') | float(-1) %}
+        {% set el = state_attr('sun.sun', 'elevation') | float(-91) %}
+        {% set lux = states('sensor.misol_osvetleni') | float(0) %}
+        {{ az >= 200 and az <= 285 and el > 8 and lux > 25000 }}
+
+    # --- Bouřka se blíží ---
+    # Klesání tlaku > 2 hPa/h NEBO KNX předpověď deště za 30 min
+    - name: "Bouřka se blíží"
+      unique_id: storm_approaching
+      device_class: problem
+      icon: mdi:weather-lightning
+      state: >
+        {% set trend = states('sensor.misol_tlak_trend') | float(0) %}
+        {% set rain_30 = is_state('switch.predpoved_30m_virtual_rain_alarm', 'on') %}
+        {% set wind_30 = is_state('switch.predpoved_30m_virtual_wind_alarm', 'on') %}
+        {{ trend < -2.0 or rain_30 or wind_30 }}

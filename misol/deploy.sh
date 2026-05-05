@@ -47,6 +47,13 @@ scp -q \
   "${SCRIPT_DIR}/rest_misol.yaml" \
   root@${HA_HOST}:${HA_CONFIG}/rest/
 
+# Deploy sensor platforms (derivative etc.) to sensors/ directory
+echo "Copying sensor platforms..."
+ssh root@${HA_HOST} "mkdir -p ${HA_CONFIG}/sensors"
+scp -q \
+  "${SCRIPT_DIR}/derivative_misol.yaml" \
+  root@${HA_HOST}:${HA_CONFIG}/sensors/
+
 # Check if secrets contain misol entries
 MISSING_SECRETS=0
 if ! ssh root@${HA_HOST} "grep -q misol_host ${HA_CONFIG}/secrets.yaml 2>/dev/null"; then
