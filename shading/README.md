@@ -8,25 +8,35 @@ stínění na základě OWM předpovědi maxima na den.
 - `template_sensors_shading.yaml` — drop do `/config/templates/`
   - `sensor.dnesni_predpoved_max` (trigger-based, hourly + on HA start)
   - `binary_sensor.dnes_horko` (forecast > 27 °C)
+  - `binary_sensor.loznice_prehriva` (Meter Pro CO2 A7 > 24 °C, fail-safe override)
   - `binary_sensor.slunce_na_jizni_fasadu` (Hue Motion South lux > 15k)
   - `binary_sensor.slunce_na_zapadni_fasadu_v2` (sun azimut 200-285° + el > 8° + Misol lux > 8k)
 
 ## Logika
 
 ```
-dnes_horko (forecast max > 27)
-   AND slunce_na_X_fasadu (přímá insolace)
-   AND virtual_wind_alarm OFF
-=> set_cover_position 0
+Jih:
+  dnes_horko (forecast max > 27)
+    AND slunce_na_jizni_fasadu (Hue South lux > 15k)
+    AND jizni wind_alarm OFF
+  => set_cover_position 0
+
+Západ + Markýza:
+  (dnes_horko OR loznice_prehriva)   ← bedroom override
+    AND slunce_na_zapadni_fasadu_v2
+    AND zapadni wind_alarm OFF (+ markýza: all rain/wind/storm safety)
+  => set_cover_position 0 / open markýza
 ```
 
 Reopen při sunsetu, noční zavírání drží existující "Zaluzie vecer zatahnout".
+Markýza se zatahuje když sun mimo fasádu (binary OFF + 30 min), nezávisle na sunsetu.
 
 ## Předpoklady (entity v HA)
 
 - `weather.forecast_domov` — OWM integrace s daily forecast
 - `sensor.huemotion_lux_south_illuminance` — Philips Hue Outdoor Motion na jižní fasádě
 - `sensor.misol_osvetleni` — Misol meteostanice (střešní lux)
+- `sensor.meter_pro_co2_a7_teplota` — SwitchBot Meter Pro CO2 A7 v ložnici (přes Matter bridge Hub 2)
 - `switch.{jizni,zapadni}_fasada_virtual_wind_alarm` — KNX free@home wind alarmy
 
 ## Hardware doporučení

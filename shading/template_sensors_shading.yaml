@@ -41,6 +41,15 @@
       icon: mdi:weather-sunny
       state: "{{ states('sensor.huemotion_lux_south_illuminance') | int(0) > 15000 }}"
 
+    # Ložnice přehřívá — fail-safe override pro shading nezávisle na forecast (např.
+    # když OWM podcení teplotu nebo přijde nečekaná vlna horka). Threshold 24°C
+    # kvůli kvalitě spánku. Bere data z Meter Pro CO2 A7 (SwitchBot Matter bridge).
+    - name: "Ložnice přehřívá"
+      unique_id: loznice_prehriva
+      device_class: heat
+      icon: mdi:thermometer-alert
+      state: "{{ states('sensor.meter_pro_co2_a7_teplota') | float(0) > 24 }}"
+
     # Slunce na západní fasádu (v2) — fallback varianta sun azimuth + low Misol floor
     # Při budoucí instalaci Hue Outdoor na západní fasádu nahradit za:
     #   state: "{{ states('sensor.huemotion_lux_west_illuminance') | int(0) > 15000 }}"
