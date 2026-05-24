@@ -70,6 +70,8 @@ Tyto ID byly upraveny (nejsou v repu, popis pro reference):
 | 1778500001000 | Zámek zamčen - zhasnout dům | NEW: lock=locked + denní (6-22) → vypne ostatni+deti světla, Daikin, soundbar, TV |
 | 1778500002000 | Zámek odemčen v noci - chodba | NEW: lock=unlocked + sun below horizon → zapne svetlo_chodba_dole |
 | 1778500003000 | Západ - shading fr.okno když zamčeno | NEW: lock=locked + (dnes_horko OR loznice_prehriva) + sun on west → close fr.okno (markýza se v lock módu nevysouvá) |
+| 1778500004000 | Hub 2 tlačítko 1 (ON) | NEW: stisk → close cover.vsecny_zaluzie + retract markýza |
+| 1778500005000 | Hub 2 tlačítko 2 (OFF) | NEW: stisk → open cover.vsecny_zaluzie (markýza beze změny) |
 
 ## Pozadí (root causes řešené tímto designem)
 
