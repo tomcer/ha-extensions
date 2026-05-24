@@ -64,6 +64,12 @@ Tyto ID byly upraveny (nejsou v repu, popis pro reference):
 | 1777975008802 | Západ - po stínění otevřít | binary OFF 30min → sun event=sunset |
 | 1777975008804 | Markýza - vysunout | slunce_na_zapadni_fasadu → _v2 + dnes_horko; smazána Acond podmínka |
 | 1777975008806 | Markýza - zatáhnout po západu | slunce_na_zapadni_fasadu → _v2 (jen rename) |
+| 1777975008802 | Západ - po stínění otevřít | + cílový blind cover.fr_okno (pro sunset reopen v lock módu) |
+| 1777975008803 | Západ - vítr bezpečnost | + cílový blind cover.fr_okno |
+| 1777975008805 | Markýza - zatáhnout | + trigger lock=locked |
+| 1778500001000 | Zámek zamčen - zhasnout dům | NEW: lock=locked + denní (6-22) → vypne ostatni+deti světla, Daikin, soundbar, TV |
+| 1778500002000 | Zámek odemčen v noci - chodba | NEW: lock=unlocked + sun below horizon → zapne svetlo_chodba_dole |
+| 1778500003000 | Západ - shading fr.okno když zamčeno | NEW: lock=locked + (dnes_horko OR loznice_prehriva) + sun on west → close fr.okno (markýza se v lock módu nevysouvá) |
 
 ## Pozadí (root causes řešené tímto designem)
 
