@@ -1,0 +1,73 @@
+# Shading - forecast-driven žaluzie + markýza
+
+Predikativní stínění pro letní přehřívání. Místo čekání na vnitřní teplotu spouští
+stínění na základě OWM předpovědi maxima na den.
+
+## Soubory
+
+- `template_sensors_shading.yaml` — drop do `/config/templates/`
+  - `sensor.dnesni_predpoved_max` (trigger-based, hourly + on HA start)
+  - `binary_sensor.dnes_horko` (forecast > 27 °C)
+  - `binary_sensor.slunce_na_jizni_fasadu` (Hue Motion South lux > 15k)
+  - `binary_sensor.slunce_na_zapadni_fasadu_v2` (sun azimut 200-285° + el > 8° + Misol lux > 8k)
+
+## Logika
+
+```
+dnes_horko (forecast max > 27)
+   AND slunce_na_X_fasadu (přímá insolace)
+   AND virtual_wind_alarm OFF
+=> set_cover_position 0
+```
+
+Reopen při sunsetu, noční zavírání drží existující "Zaluzie vecer zatahnout".
+
+## Předpoklady (entity v HA)
+
+- `weather.forecast_domov` — OWM integrace s daily forecast
+- `sensor.huemotion_lux_south_illuminance` — Philips Hue Outdoor Motion na jižní fasádě
+- `sensor.misol_osvetleni` — Misol meteostanice (střešní lux)
+- `switch.{jizni,zapadni}_fasada_virtual_wind_alarm` — KNX free@home wind alarmy
+
+## Hardware doporučení
+
+Pro **plnou symetrii a maximální spolehlivost** koupit druhý Hue Outdoor Motion
+na západní fasádu — vznikne `sensor.huemotion_lux_west_illuminance` a template
+západního senzoru se zjednoduší na:
+
+```yaml
+state: "{{ states('sensor.huemotion_lux_west_illuminance') | int(0) > 15000 }}"
+```
+
+(Současný azimut+Misol fallback řeší root cause "střešní lux není fasádní lux"
+jen částečně.)
+
+## Související automatizace v `/config/automations.yaml`
+
+Tyto ID byly upraveny (nejsou v repu, popis pro reference):
+
+| ID | Alias | Změna |
+|---|---|---|
+| 1777973646801 | Jih - letní stínění | brightness_alarm → slunce_na_jizni_fasadu + dnes_horko; smazány Acond/Misol thresholdy |
+| 1777973646802 | Jih - po stínění otevřít | brightness_alarm OFF 30min → sun event=sunset |
+| 1777975008801 | Západ - letní stínění | slunce_na_zapadni_fasadu → _v2 + dnes_horko; smazány Acond/Misol thresholdy |
+| 1777975008802 | Západ - po stínění otevřít | binary OFF 30min → sun event=sunset |
+| 1777975008804 | Markýza - vysunout | slunce_na_zapadni_fasadu → _v2 + dnes_horko; smazána Acond podmínka |
+| 1777975008806 | Markýza - zatáhnout po západu | slunce_na_zapadni_fasadu → _v2 (jen rename) |
+
+## Pozadí (root causes řešené tímto designem)
+
+1. **KNX jižní brightness alarm rozbitý** (`switch.jizni_fasada_virtual_brightness_alarm`
+   7 dní v kuse OFF, 0 změn) → jih se nikdy nestínil. Řešení: použít existující
+   Hue South lux místo KNX čidla.
+
+2. **Misol střešní lux jako proxy pro západní fasádní insolaci selhával** —
+   23.5.2026 v 16:01 propad 30k → 8.7k během 30s (oblačnost přes zenit) zhasl
+   `slunce_na_zapadni_fasadu`, žaluzije se v 16:45 otevřely a 4 hodiny pak slunce
+   pražilo nechráněně na ložnici. Řešení: lower lux floor 8k + azimut/elevation
+   guard; cílově Hue Outdoor na západní fasádu.
+
+3. **Reaktivní teplotní threshold** (Acond v místnosti > 22°C) se aktivoval pozdě —
+   v chladná-rána-horké-dny začalo stínění až kolem 11:30, kdy už místnosti
+   natápěly. Řešení: forecast-driven (predikativní) — stínit od rána pokud
+   předpověď > 27 °C, nezávisle na aktuální vnitřní teplotě.

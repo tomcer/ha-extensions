@@ -1,0 +1,57 @@
+# Shading sensors - forecast-driven decision making
+# Vytvořeno 2026-05-24 jako náhrada za rozbité KNX brightness alarmy
+# a nespolehlivý lux-based west sensor
+
+# Trigger-based template sensor: dnešní max teplota z OWM daily forecast
+# Refresh hodinově + při startu HA
+- trigger:
+    - platform: time_pattern
+      hours: "/1"
+    - platform: homeassistant
+      event: start
+  action:
+    - action: weather.get_forecasts
+      target:
+        entity_id: weather.forecast_domov
+      data:
+        type: daily
+      response_variable: fc
+  sensor:
+    - name: "Dnešní předpověď max"
+      unique_id: dnesni_predpoved_max
+      device_class: temperature
+      unit_of_measurement: "°C"
+      state: >-
+        {{ fc['weather.forecast_domov'].forecast[0].temperature | float(0) }}
+
+# Statické template binary sensory
+- binary_sensor:
+    # Dnes je horko = forecast > 27°C → aktivovat predikativní stínění
+    - name: "Dnes horko"
+      unique_id: dnes_horko
+      device_class: heat
+      icon: mdi:thermometer-high
+      state: "{{ states('sensor.dnesni_predpoved_max') | float(0) > 27 }}"
+
+    # Slunce na jižní fasádu — používá existující Hue Motion South
+    # (sensor.huemotion_lux_south_illuminance) místo rozbitého KNX brightness alarmu
+    - name: "Slunce na jižní fasádu"
+      unique_id: slunce_na_jizni_fasadu
+      device_class: light
+      icon: mdi:weather-sunny
+      state: "{{ states('sensor.huemotion_lux_south_illuminance') | int(0) > 15000 }}"
+
+    # Slunce na západní fasádu (v2) — fallback varianta sun azimuth + low Misol floor
+    # Při budoucí instalaci Hue Outdoor na západní fasádu nahradit za:
+    #   state: "{{ states('sensor.huemotion_lux_west_illuminance') | int(0) > 15000 }}"
+    # Původní UI helper binary_sensor.slunce_na_zapadni_fasadu (lux > 25k bez azimutu)
+    # smazat přes UI po validaci této _v2 verze.
+    - name: "Slunce na západní fasádu v2"
+      unique_id: slunce_na_zapadni_fasadu_v2
+      device_class: light
+      icon: mdi:weather-sunset
+      state: >-
+        {% set az = state_attr('sun.sun', 'azimuth') | float(0) %}
+        {% set el = state_attr('sun.sun', 'elevation') | float(0) %}
+        {% set lux = states('sensor.misol_osvetleni') | int(0) %}
+        {{ 200 <= az <= 285 and el > 8 and lux > 8000 }}
