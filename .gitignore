@@ -6,3 +6,6 @@ __pycache__/
 .mcp.json
 _dahua_review/
 _dahua_tools/
+sc01_panel/secrets.yaml
+sc01_panel/.esphome/
+sc01_panel/.esphome-venv/
