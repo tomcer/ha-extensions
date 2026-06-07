@@ -1,0 +1,1045 @@
+# =============================================================================
+# Panlee SC01 Plus (WT32-SC01 Plus) - stolní HA ovladač
+# ESP32-S3 + ST7796 (mipi_spi octal) + FT6336 touch + LVGL
+# 4 obrazovky landscape 480×320: Světla / Žaluzie / Meteo / TČ. Swipe přepíná.
+# HW pinout ověřen: viz README.md / memory reference_sc01_panel_hw
+# =============================================================================
+
+substitutions:
+  device_name: stolni-panel
+  friendly_name: "Stolní panel"
+  # barvy tématu
+  color_bg: "0x0E1116"
+  color_card: "0x1B2230"
+  color_accent: "0x2196F3"
+  color_text: "0xECEFF1"
+  color_muted: "0x8593A3"
+  color_on: "0xFFC107"        # rozsvícené světlo / aktivní
+  color_off: "0x566069"       # zhasnuto (šedá)
+  c_light: "0xFFC107"
+  c_blind: "0x4FC3F7"
+  c_meteo: "0x66BB6A"
+  c_tc: "0xFF7043"
+  # Material Design Icons (unicode)
+  mdi_bulb: "\U000F0335"          # lightbulb
+  mdi_moon: "\U000F0594"          # weather-night
+  mdi_sun: "\U000F05A8"           # white-balance-sunny
+  mdi_sleep: "\U000F0904"         # sleep
+  mdi_up: "\U000F005D"            # arrow-up-bold-box? use arrow-up F005D
+  mdi_down: "\U000F0045"          # arrow-down F0045
+  mdi_cog: "\U000F0493"           # cog (kompresor)
+  mdi_recycle: "\U000F04E6"       # sync (cirkulace)
+  mdi_shower: "\U000F09A0"        # shower-head (TUV)
+  mdi_snow: "\U000F0717"          # snowflake (zima)
+  mdi_fire: "\U000F0238"          # fire (boost)
+  mdi_wind: "\U000F059D"          # weather-windy
+  mdi_rain: "\U000F0597"          # weather-pouring
+  mdi_ceiling: "\U000F0769"       # ceiling-light (strop)
+  mdi_lamp: "\U000F06B5"          # lamp (lampičky)
+  mdi_speaker: "\U000F04C3"       # speaker (audio)
+  mdi_led: "\U000F07D9"           # led-strip (dekorace)
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      CONFIG_ESP32S3_DEFAULT_CPU_FREQ_240: "y"
+      CONFIG_ESP32S3_DATA_CACHE_64KB: "y"
+      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: "y"
+      CONFIG_SPIRAM_FETCH_INSTRUCTIONS: "y"
+      CONFIG_SPIRAM_RODATA: "y"
+
+psram:
+  mode: quad
+  speed: 80MHz
+
+logger:
+  level: DEBUG
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "${friendly_name} Fallback"
+    password: !secret fallback_password
+
+captive_portal:
+
+time:
+  - platform: homeassistant
+    id: ha_time
+
+# =============================================================================
+# HARDWARE
+# =============================================================================
+i2c:
+  sda: GPIO6
+  scl: GPIO5
+  id: touch_i2c
+
+spi:
+  - id: lcd_spi
+    type: octal
+    clk_pin: GPIO47
+    data_pins:
+      - GPIO9
+      - GPIO46
+      - GPIO3
+      - GPIO8
+      - GPIO18
+      - GPIO17
+      - GPIO16
+      - GPIO15
+
+display:
+  - platform: mipi_spi
+    id: device_display
+    model: ST7796
+    spi_id: lcd_spi
+    bus_mode: octal
+    dc_pin:
+      number: GPIO0
+      ignore_strapping_warning: true
+    reset_pin: GPIO4
+    color_order: bgr
+    invert_colors: true
+    dimensions:
+      width: 480
+      height: 320
+    transform:
+      swap_xy: true
+      mirror_x: false
+      mirror_y: false
+    auto_clear_enabled: false
+    update_interval: never
+
+touchscreen:
+  - platform: ft63x6
+    id: device_touchscreen
+    display: device_display
+    i2c_id: touch_i2c
+    interrupt_pin: GPIO7
+    transform:
+      swap_xy: true
+      mirror_x: false
+      mirror_y: true
+    # POZN: žádný raw-touch swipe handler! Ten kradl dotyky LVGL widgetům.
+    # Touch jde čistě do LVGL. Navigace = klikací tečky/tlačítka dole.
+    on_touch:
+      - script.execute: wake_screen
+
+output:
+  - platform: ledc
+    id: backlight_pwm
+    pin:
+      number: GPIO45
+      ignore_strapping_warning: true
+
+light:
+  - platform: monochromatic
+    id: backlight
+    name: Podsvícení
+    output: backlight_pwm
+    restore_mode: RESTORE_AND_ON
+    default_transition_length: 300ms
+
+# =============================================================================
+# FONTY
+# =============================================================================
+font:
+  - file: "gfonts://Roboto"
+    id: font_sm
+    size: 14
+    glyphs: &cz "!?\"'%()+-=,.:°/<> 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÁÄČĎÉĚÍŇÓŘŠŤÚŮÝŽáäčďéěíňóřšťúůýž"
+  - file: "gfonts://Roboto"
+    id: font_md
+    size: 18
+    glyphs: *cz
+  - file: "gfonts://Roboto"
+    id: font_lg
+    size: 26
+    glyphs: *cz
+  - file: "gfonts://Roboto"
+    id: font_xl
+    size: 40
+    glyphs: *cz
+  - file: "fonts/materialdesignicons-webfont.ttf"
+    id: font_icon
+    size: 26
+    bpp: 4
+    glyphs:
+      - "\U000F0335"  # bulb
+      - "\U000F0594"  # moon
+      - "\U000F05A8"  # sun
+      - "\U000F0904"  # sleep
+      - "\U000F005D"  # up
+      - "\U000F0045"  # down
+      - "\U000F0493"  # cog
+      - "\U000F04E6"  # recycle
+      - "\U000F09A0"  # shower
+      - "\U000F0717"  # snow
+      - "\U000F0238"  # fire
+      - "\U000F059D"  # wind
+      - "\U000F0597"  # rain
+      - "\U000F0769"  # ceiling
+      - "\U000F06B5"  # lamp
+      - "\U000F04C3"  # speaker
+      - "\U000F07D9"  # led
+
+# =============================================================================
+# SCRIPTY
+# =============================================================================
+globals:
+  - id: timer_entity
+    type: std::string
+    restore_value: false
+    initial_value: '""'
+  - id: timer_domain
+    type: std::string
+    restore_value: false
+    initial_value: '"switch"'
+
+script:
+  - id: timer_run
+    mode: parallel
+    max_runs: 10
+    parameters:
+      ent: string
+      dom: string
+      mins: int
+    then:
+      - homeassistant.action:
+          action: !lambda 'return dom + ".turn_on";'
+          data:
+            entity_id: !lambda 'return ent;'
+      - delay: !lambda 'return (uint32_t)mins * 60000;'
+      - homeassistant.action:
+          action: !lambda 'return dom + ".turn_off";'
+          data:
+            entity_id: !lambda 'return ent;'
+
+  - id: wake_screen
+    then:
+      - light.turn_on: { id: backlight, brightness: 100% }
+      - lvgl.resume:
+  - id: lvgl_next_page
+    then:
+      - lvgl.page.next:
+  - id: lvgl_prev_page
+    then:
+      - lvgl.page.previous:
+  # zastínit skupinu: zatáhnout + lamely 70 (tvůj stínící standard)
+  - id: shade_jih
+    then:
+      - homeassistant.action: { action: cover.close_cover, data: { entity_id: cover.zaluzije_jih } }
+      - delay: 20s
+      - homeassistant.action:
+          action: cover.set_cover_tilt_position
+          data: { entity_id: cover.zaluzije_jih, tilt_position: "70" }
+  - id: shade_zapad
+    then:
+      - homeassistant.action: { action: cover.close_cover, data: { entity_id: cover.zaluzije_zapad } }
+      - delay: 20s
+      - homeassistant.action:
+          action: cover.set_cover_tilt_position
+          data: { entity_id: cover.zaluzije_zapad, tilt_position: "70" }
+  - id: shade_pracovna
+    then:
+      - homeassistant.action: { action: cover.close_cover, data: { entity_id: cover.senzor_ovladac_zaluzie_1_1_nasobny_zaluzie_pracovna } }
+      - delay: 20s
+      - homeassistant.action:
+          action: cover.set_cover_tilt_position
+          data: { entity_id: cover.senzor_ovladac_zaluzie_1_1_nasobny_zaluzie_pracovna, tilt_position: "70" }
+
+# =============================================================================
+# HA SENSORY → LVGL
+# =============================================================================
+sensor:
+  - platform: homeassistant
+    id: ha_misol_teplota
+    entity_id: sensor.misol_teplota
+    on_value:
+      - lvgl.label.update: { id: m_venku, text: !lambda 'return str_sprintf("%.1f°", x);' }
+  - platform: homeassistant
+    id: ha_vnitr
+    entity_id: sensor.acond_teplota_v_mistnosti
+    on_value:
+      - lvgl.label.update: { id: m_vnitr, text: !lambda 'return str_sprintf("%.1f°", x);' }
+      - lvgl.label.update: { id: tc_mistnost, text: !lambda 'return str_sprintf("%.1f°", x);' }
+  - platform: homeassistant
+    id: ha_vlhkost
+    entity_id: sensor.misol_vlhkost
+    on_value:
+      - lvgl.label.update: { id: m_vlhkost, text: !lambda 'return str_sprintf("%.0f%%", x);' }
+  - platform: homeassistant
+    id: ha_tlak
+    entity_id: sensor.misol_atmosfericky_tlak
+    on_value:
+      - lvgl.label.update: { id: m_tlak, text: !lambda 'return str_sprintf("%.0f", x);' }
+  - platform: homeassistant
+    id: ha_vitr
+    entity_id: sensor.owm_rychlost_vetru
+    on_value:
+      - lvgl.label.update: { id: m_vitr, text: !lambda 'return str_sprintf("Vítr %.1f m/s", x);' }
+  - platform: homeassistant
+    id: ha_top_venek
+    entity_id: sensor.misol_teplota
+    on_value:
+      - lvgl.label.update: { id: top_venek, text: !lambda 'return str_sprintf("venku %.0f°", x);' }
+  # TČ
+  - platform: homeassistant
+    id: ha_tuv
+    entity_id: sensor.acond_tuv_aktualni
+    on_value:
+      - lvgl.label.update: { id: tc_tuv, text: !lambda 'return str_sprintf("%.1f°", x);' }
+  - platform: homeassistant
+    id: ha_zpat
+    entity_id: sensor.acond_teplota_zpatecky
+    on_value:
+      - lvgl.label.update: { id: tc_zpat, text: !lambda 'return str_sprintf("%.1f°", x);' }
+  - platform: homeassistant
+    id: ha_tc_venek
+    entity_id: sensor.acond_venkovni_teplota
+    on_value:
+      - lvgl.label.update: { id: tc_venek, text: !lambda 'return str_sprintf("%.1f°", x);' }
+  - platform: homeassistant
+    id: ha_mistnost_poz
+    entity_id: sensor.acond_teplota_v_mistnosti_pozadovana
+    on_value:
+      - lvgl.label.update: { id: tc_mistnost_poz, text: !lambda 'return str_sprintf("/ %.1f°", x);' }
+
+
+
+text_sensor:
+  - platform: homeassistant
+    id: ha_dest_popis
+    entity_id: sensor.owm_predpoved_deste_popis
+    on_value:
+      - lvgl.label.update: { id: m_dest, text: !lambda 'return x;' }
+  - platform: homeassistant
+    id: ha_tc_rezim
+    entity_id: sensor.acond_rezim_tc_raw
+    # 0 = topení (zima) typicky; jen orientační text
+    on_value:
+      - lvgl.label.update:
+          id: tc_rezim
+          text: !lambda 'return x=="0" ? std::string("Zimní") : std::string("Letní");'
+
+# =============================================================================
+# HA STAVY světel (barva ikony) + TČ stavy
+# =============================================================================
+binary_sensor:
+  # --- KUBA ---
+  - { platform: homeassistant, id: k_strop, entity_id: switch.pokoje_kluci_l1, on_state: [ lvgl.label.update: { id: ic_k_strop, text_color: !lambda 'return x?Color(0xFFC107):Color(0x566069);' } ] }
+  - { platform: homeassistant, id: k_lamp, entity_id: switch.sonoff_10009ad122, on_state: [ lvgl.label.update: { id: ic_k_lamp, text_color: !lambda 'return x?Color(0xFFC107):Color(0x566069);' } ] }
+  - { platform: homeassistant, id: k_led, entity_id: light.kuba_led_podpostel, on_state: [ lvgl.label.update: { id: ic_k_led, text_color: !lambda 'return x?Color(0xFFC107):Color(0x566069);' } ] }
+  # --- TOMÍK ---
+  - { platform: homeassistant, id: t_strop, entity_id: switch.pokoje_kluci_l2, on_state: [ lvgl.label.update: { id: ic_t_strop, text_color: !lambda 'return x?Color(0xFFC107):Color(0x566069);' } ] }
+  - { platform: homeassistant, id: t_neon, entity_id: switch.sonoff_10023c696d, on_state: [ lvgl.label.update: { id: ic_t_neon, text_color: !lambda 'return x?Color(0xFFC107):Color(0x566069);' } ] }
+  # --- HOLKY ---
+  - { platform: homeassistant, id: h_strop, entity_id: switch.pokoj_holky, on_state: [ lvgl.label.update: { id: ic_h_strop, text_color: !lambda 'return x?Color(0xFFC107):Color(0x566069);' } ] }
+  - { platform: homeassistant, id: h_neon, entity_id: switch.sonoff_10022c62c4, on_state: [ lvgl.label.update: { id: ic_h_led, text_color: !lambda 'return x?Color(0xFFC107):Color(0x566069);' } ] }
+  - { platform: homeassistant, id: h_audio, entity_id: switch.sonoff_10026ecf58, on_state: [ lvgl.label.update: { id: ic_h_audio, text_color: !lambda 'return x?Color(0x4FC3F7):Color(0x566069);' } ] }
+  # --- KOUPELNA DĚTI + CHODBA NAHOŘE ---
+  - { platform: homeassistant, id: koup_deti, entity_id: switch.koupelna_deti, on_state: [ lvgl.label.update: { id: ic_koup, text_color: !lambda 'return x?Color(0xFF5252):Color(0x566069);' } ] }
+  - { platform: homeassistant, id: chodba_1np, entity_id: switch.sensor_switch_actuator_8_8gang_mdrc_svetlo_chodba_1np, on_state: [ lvgl.label.update: { id: ic_chodba1, text_color: !lambda 'return x?Color(0xFF5252):Color(0x566069);' } ] }
+  - { platform: homeassistant, id: chodba_dole, entity_id: switch.sensor_switch_actuator_8_8gang_mdrc_svetlo_chodba_dole, on_state: [ lvgl.label.update: { id: ic_chodbad, text_color: !lambda 'return x?Color(0xFF5252):Color(0x566069);' } ] }
+  - { platform: homeassistant, id: schody, entity_id: switch.sensor_switch_actuator_8_8gang_mdrc_svetlo_schody, on_state: [ lvgl.label.update: { id: ic_schody, text_color: !lambda 'return x?Color(0xFF5252):Color(0x566069);' } ] }
+  - { platform: homeassistant, id: d_ks, entity_id: switch.pokoje_kluci_l1, on_state: [ lvgl.label.update: { id: d_k_strop, text_color: !lambda 'return x?Color(0xFFC107):Color(0x566069);' } ] }
+  - { platform: homeassistant, id: d_kl, entity_id: switch.sonoff_10009ad122, on_state: [ lvgl.label.update: { id: d_k_lamp, text_color: !lambda 'return x?Color(0xFFC107):Color(0x566069);' } ] }
+  - { platform: homeassistant, id: d_klp, entity_id: switch.sonoff_10009a32ac, on_state: [ lvgl.label.update: { id: d_k_lampp, text_color: !lambda 'return x?Color(0xFFC107):Color(0x566069);' } ] }
+  - { platform: homeassistant, id: d_km, entity_id: switch.sonoff_10009afb37, on_state: [ lvgl.label.update: { id: d_k_mesic, text_color: !lambda 'return x?Color(0xFFC107):Color(0x566069);' } ] }
+  - { platform: homeassistant, id: d_kled, entity_id: light.kuba_led_podpostel, on_state: [ lvgl.label.update: { id: d_k_led, text_color: !lambda 'return x?Color(0xFFC107):Color(0x566069);' } ] }
+  - { platform: homeassistant, id: d_ts, entity_id: switch.pokoje_kluci_l2, on_state: [ lvgl.label.update: { id: d_t_strop, text_color: !lambda 'return x?Color(0xFFC107):Color(0x566069);' } ] }
+  - { platform: homeassistant, id: d_tn, entity_id: switch.sonoff_10023c696d, on_state: [ lvgl.label.update: { id: d_t_neon, text_color: !lambda 'return x?Color(0xFFC107):Color(0x566069);' } ] }
+  - { platform: homeassistant, id: d_hs, entity_id: switch.pokoj_holky, on_state: [ lvgl.label.update: { id: d_h_strop, text_color: !lambda 'return x?Color(0xFFC107):Color(0x566069);' } ] }
+  - { platform: homeassistant, id: d_hn, entity_id: switch.sonoff_10022c62c4, on_state: [ lvgl.label.update: { id: d_h_neon, text_color: !lambda 'return x?Color(0xFFC107):Color(0x566069);' } ] }
+  - { platform: homeassistant, id: d_hl, entity_id: switch.0xc02cedfffef0d0f8, on_state: [ lvgl.label.update: { id: d_h_lamp, text_color: !lambda 'return x?Color(0xFFC107):Color(0x566069);' } ] }
+  - { platform: homeassistant, id: d_ha, entity_id: switch.sonoff_10026ecf58, on_state: [ lvgl.label.update: { id: d_h_audio, text_color: !lambda 'return x?Color(0x4FC3F7):Color(0x566069);' } ] }
+
+
+
+
+
+
+
+
+  - platform: homeassistant
+    id: tc_boost_state
+    entity_id: input_boolean.acond_dhw_boost
+    on_state:
+      - lvgl.label.update:
+          id: btn_boost_lbl
+          text: !lambda 'return x ? std::string("Mimořádný ohřev: ZAP") : std::string("Mimořádný ohřev TUV");'
+
+# =============================================================================
+# LVGL UI - 4 stránky landscape 480×320
+# =============================================================================
+lvgl:
+  displays:
+    - device_display
+  touchscreens:
+    - device_touchscreen
+  bg_color: "${color_bg}"
+  text_font: font_sm
+  style_definitions:
+    - id: card
+      bg_color: "${color_card}"
+      radius: 8
+      pad_all: 6
+      border_width: 0
+    - id: title
+      text_font: font_md
+      text_color: "${color_text}"
+
+  pages:
+    # ---------- STRÁNKA 1: SVĚTLA (pokoj-centrická) ----------
+    - id: page_lights
+      bg_color: "${color_bg}"
+      widgets:
+        - label: { text: "Světla", x: 8, y: 6, text_font: font_md, text_color: "${color_text}" }
+        - label: { id: top_venek, text: "venku --°", align: TOP_RIGHT, x: -8, y: 8, text_color: "${color_muted}" }
+        - label: { text: "DĚTI - klik zhasne pokoj", x: 8, y: 28, text_font: font_sm, text_color: "${color_muted}" }
+        - button:
+            x: 6
+            y: 46
+            width: 152
+            height: 74
+            on_short_click:
+              - lvgl.page.show: page_kuba
+            widgets:
+              - label: { text: "Kuba", x: 6, y: 4, text_font: font_md, text_color: "${color_text}" }
+              - label: { id: ic_k_strop, text: "${mdi_ceiling}", x: 8, y: 30, text_font: font_icon, text_color: "${color_off}" }
+              - label: { id: ic_k_lamp, text: "${mdi_lamp}", x: 30, y: 30, text_font: font_icon, text_color: "${color_off}" }
+              - label: { id: ic_k_led, text: "${mdi_led}", x: 52, y: 30, text_font: font_icon, text_color: "${color_off}" }
+        - button:
+            x: 164
+            y: 46
+            width: 152
+            height: 74
+            on_short_click:
+              - lvgl.page.show: page_tomik
+            widgets:
+              - label: { text: "Tomík", x: 6, y: 4, text_font: font_md, text_color: "${color_text}" }
+              - label: { id: ic_t_strop, text: "${mdi_ceiling}", x: 8, y: 30, text_font: font_icon, text_color: "${color_off}" }
+              - label: { id: ic_t_neon, text: "${mdi_led}", x: 30, y: 30, text_font: font_icon, text_color: "${color_off}" }
+        - button:
+            x: 322
+            y: 46
+            width: 152
+            height: 74
+            on_short_click:
+              - lvgl.page.show: page_holky
+            widgets:
+              - label: { text: "Holky", x: 6, y: 4, text_font: font_md, text_color: "${color_text}" }
+              - label: { id: ic_h_strop, text: "${mdi_ceiling}", x: 8, y: 30, text_font: font_icon, text_color: "${color_off}" }
+              - label: { id: ic_h_led, text: "${mdi_led}", x: 30, y: 30, text_font: font_icon, text_color: "${color_off}" }
+              - label: { id: ic_h_audio, text: "${mdi_speaker}", x: 52, y: 30, text_font: font_icon, text_color: "${color_off}" }
+        - label: { text: "SPOLEČNÉ", x: 8, y: 128, text_font: font_sm, text_color: "${color_muted}" }
+        - button:
+            x: 6
+            y: 144
+            width: 114
+            height: 74
+            on_short_click:
+              - homeassistant.action: { action: switch.toggle, data: { entity_id: switch.koupelna_deti } }
+            widgets:
+              - label: { text: "Koup. děti", x: 6, y: 4, text_font: font_sm, text_color: "${color_text}" }
+              - label: { id: ic_koup, text: "${mdi_ceiling}", x: 8, y: 28, text_font: font_icon, text_color: "${color_off}" }
+        - button:
+            x: 124
+            y: 144
+            width: 114
+            height: 74
+            on_short_click:
+              - homeassistant.action: { action: switch.toggle, data: { entity_id: switch.sensor_switch_actuator_8_8gang_mdrc_svetlo_chodba_1np } }
+            widgets:
+              - label: { text: "Chodba 1NP", x: 6, y: 4, text_font: font_sm, text_color: "${color_text}" }
+              - label: { id: ic_chodba1, text: "${mdi_ceiling}", x: 8, y: 28, text_font: font_icon, text_color: "${color_off}" }
+        - button:
+            x: 242
+            y: 144
+            width: 114
+            height: 74
+            on_short_click:
+              - homeassistant.action: { action: switch.toggle, data: { entity_id: switch.sensor_switch_actuator_8_8gang_mdrc_svetlo_chodba_dole } }
+            widgets:
+              - label: { text: "Chodba dole", x: 6, y: 4, text_font: font_sm, text_color: "${color_text}" }
+              - label: { id: ic_chodbad, text: "${mdi_ceiling}", x: 8, y: 28, text_font: font_icon, text_color: "${color_off}" }
+        - button:
+            x: 360
+            y: 144
+            width: 114
+            height: 74
+            on_short_click:
+              - homeassistant.action: { action: switch.toggle, data: { entity_id: switch.sensor_switch_actuator_8_8gang_mdrc_svetlo_schody } }
+            widgets:
+              - label: { text: "Schody", x: 6, y: 4, text_font: font_sm, text_color: "${color_text}" }
+              - label: { id: ic_schody, text: "${mdi_ceiling}", x: 8, y: 28, text_font: font_icon, text_color: "${color_off}" }
+        - button:
+            x: 6
+            y: 230
+            width: 150
+            height: 42
+            on_short_click:
+              - homeassistant.action: { action: switch.turn_off, data: { entity_id: "switch.pokoje_kluci_l1,switch.pokoje_kluci_l2,switch.pokoj_holky,switch.sonoff_10009ad122,switch.sonoff_10009a32ac,switch.sonoff_10009afb37,switch.sonoff_10023c696d,switch.sonoff_10022c62c4,switch.sonoff_10026ecf58,switch.koupelna_deti,switch.sensor_switch_actuator_8_8gang_mdrc_svetlo_chodba_1np" } }
+              - homeassistant.action: { action: light.turn_off, data: { entity_id: light.kuba_led_podpostel } }
+            widgets:
+              - label: { text: "Zhasnout nahoře", align: CENTER, text_font: font_sm }
+        - button:
+            x: 165
+            y: 230
+            width: 150
+            height: 42
+            on_short_click:
+              - homeassistant.action: { action: switch.turn_off, data: { entity_id: "switch.sensor_switch_actuator_8_8gang_mdrc_svetlo_chodba_dole,switch.sensor_switch_actuator_8_8gang_mdrc_svetlo_schody" } }
+              - homeassistant.action: { action: light.turn_off, data: { entity_id: "light.obyvak_strop,light.jidelna_ch1,light.bled_podhled" } }
+            widgets:
+              - label: { text: "Zhasnout dole", align: CENTER, text_font: font_sm }
+        - button:
+            x: 324
+            y: 230
+            width: 150
+            height: 42
+            on_short_click:
+              - homeassistant.action: { action: light.turn_on, data: { entity_id: light.bled_podhled, brightness_pct: "15" } }
+            widgets:
+              - label: { text: "Podhled noční", align: CENTER, text_font: font_sm }
+        - label: { text: "1/4", align: BOTTOM_MID, y: -4, text_color: "${color_muted}", text_font: font_sm }
+        - button:
+            align: BOTTOM_LEFT
+            x: 4
+            y: -2
+            width: 50
+            height: 28
+            on_short_click:
+              - script.execute: lvgl_prev_page
+            widgets:
+              - label: { text: "<", align: CENTER, text_font: font_md }
+        - button:
+            align: BOTTOM_RIGHT
+            x: -4
+            y: -2
+            width: 50
+            height: 28
+            on_short_click:
+              - script.execute: lvgl_next_page
+            widgets:
+              - label: { text: ">", align: CENTER, text_font: font_md }
+
+    # ---------- STRÁNKA 2: ŽALUZIE ----------
+    - id: page_blinds
+      bg_color: "${color_bg}"
+      widgets:
+        - label: { text: "Žaluzie", x: 8, y: 6, text_font: font_md, text_color: "${color_text}" }
+        - button:
+            x: 6
+            y: 38
+            width: 150
+            height: 44
+            widgets: [ { label: { text: "Vytáhnout vše", align: CENTER, text_font: font_sm } } ]
+            on_short_click:
+              - homeassistant.action: { action: cover.open_cover, data: { entity_id: cover.vsecny_zaluzie } }
+        - button:
+            x: 6
+            y: 88
+            width: 150
+            height: 44
+            widgets: [ { label: { text: "Zatáhnout vše", align: CENTER, text_font: font_sm } } ]
+            on_short_click:
+              - homeassistant.action: { action: cover.close_cover, data: { entity_id: cover.vsecny_zaluzie } }
+        - button:
+            x: 165
+            y: 38
+            width: 150
+            height: 44
+            widgets: [ { label: { text: "Zastínit jih", align: CENTER, text_font: font_sm } } ]
+            on_short_click:
+              - script.execute: shade_jih
+        - button:
+            x: 165
+            y: 88
+            width: 150
+            height: 44
+            widgets: [ { label: { text: "Zastínit západ", align: CENTER, text_font: font_sm } } ]
+            on_short_click:
+              - script.execute: shade_zapad
+        - button:
+            x: 324
+            y: 38
+            width: 150
+            height: 44
+            widgets: [ { label: { text: "Zastínit prac.", align: CENTER, text_font: font_sm } } ]
+            on_short_click:
+              - script.execute: shade_pracovna
+        - label: { text: "Tip: jednotlivá okna a sklon doladíme ve v2", x: 8, y: 150, text_font: font_sm, text_color: "${color_muted}" }
+        - button:
+            align: BOTTOM_LEFT
+            x: 4
+            y: -2
+            width: 54
+            height: 30
+            on_short_click:
+              - script.execute: lvgl_prev_page
+            widgets:
+              - label: { text: "<", align: CENTER, text_font: font_md }
+        - label: { text: "2/4", align: BOTTOM_MID, y: -8, text_color: "${color_muted}", text_font: font_sm }
+        - button:
+            align: BOTTOM_RIGHT
+            x: -4
+            y: -2
+            width: 54
+            height: 30
+            on_short_click:
+              - script.execute: lvgl_next_page
+            widgets:
+              - label: { text: ">", align: CENTER, text_font: font_md }
+
+    # ---------- STRÁNKA 3: METEO ----------
+    - id: page_meteo
+      bg_color: "${color_bg}"
+      widgets:
+        - label: { text: "Meteo", x: 8, y: 6, text_font: font_md, text_color: "${color_text}" }
+        # 4 mini-karty
+        - obj:
+            x: 6
+            y: 36
+            width: 113
+            height: 70
+            styles: card
+            widgets:
+              - label: { text: "Venku", x: 2, y: 0, text_font: font_sm, text_color: "${color_muted}" }
+              - label: { id: m_venku, text: "--°", x: 2, y: 20, text_font: font_xl, text_color: "${color_text}" }
+        - obj:
+            x: 123
+            y: 36
+            width: 113
+            height: 70
+            styles: card
+            widgets:
+              - label: { text: "Uvnitř", x: 2, y: 0, text_font: font_sm, text_color: "${color_muted}" }
+              - label: { id: m_vnitr, text: "--°", x: 2, y: 20, text_font: font_xl, text_color: "${c_tc}" }
+        - obj:
+            x: 240
+            y: 36
+            width: 113
+            height: 70
+            styles: card
+            widgets:
+              - label: { text: "Vlhkost", x: 2, y: 0, text_font: font_sm, text_color: "${color_muted}" }
+              - label: { id: m_vlhkost, text: "--%", x: 2, y: 20, text_font: font_lg, text_color: "${color_text}" }
+        - obj:
+            x: 357
+            y: 36
+            width: 117
+            height: 70
+            styles: card
+            widgets:
+              - label: { text: "Tlak hPa", x: 2, y: 0, text_font: font_sm, text_color: "${color_muted}" }
+              - label: { id: m_tlak, text: "---", x: 2, y: 20, text_font: font_lg, text_color: "${color_text}" }
+        # spodní řada vítr + déšť
+        - obj:
+            x: 6
+            y: 240
+            width: 230
+            height: 44
+            styles: card
+            widgets:
+              - label: { id: m_vitr, text: "Vítr -- m/s", align: LEFT_MID, x: 4, text_font: font_sm, text_color: "${color_text}" }
+        - obj:
+            x: 244
+            y: 240
+            width: 230
+            height: 44
+            styles: card
+            widgets:
+              - label: { id: m_dest, text: "déšť --", align: LEFT_MID, x: 4, text_font: font_sm, text_color: "${c_meteo}" }
+        - label: { text: "(graf vývoje teploty - v2)", x: 8, y: 130, text_font: font_sm, text_color: "${color_muted}" }
+        - button:
+            align: BOTTOM_LEFT
+            x: 4
+            y: -2
+            width: 54
+            height: 30
+            on_short_click:
+              - script.execute: lvgl_prev_page
+            widgets:
+              - label: { text: "<", align: CENTER, text_font: font_md }
+        - label: { text: "3/4", align: BOTTOM_MID, y: -8, text_color: "${color_muted}", text_font: font_sm }
+        - button:
+            align: BOTTOM_RIGHT
+            x: -4
+            y: -2
+            width: 54
+            height: 30
+            on_short_click:
+              - script.execute: lvgl_next_page
+            widgets:
+              - label: { text: ">", align: CENTER, text_font: font_md }
+
+    # ---------- STRÁNKA 4: TČ ----------
+    - id: page_tc
+      bg_color: "${color_bg}"
+      widgets:
+        - label: { text: "Tepelné čerpadlo", x: 8, y: 6, text_font: font_md, text_color: "${color_text}" }
+        - label: { id: tc_rezim, text: "--", align: TOP_RIGHT, x: -8, y: 8, text_color: "${color_muted}" }
+        # stavové ikony
+        - obj:
+            x: 6
+            y: 36
+            width: 153
+            height: 64
+            styles: card
+            widgets:
+              - label: { text: "${mdi_cog}", align: TOP_MID, y: 4, text_font: font_icon, text_color: "${c_tc}" }
+              - label: { text: "Kompresor", align: BOTTOM_MID, y: -2, text_font: font_sm, text_color: "${color_text}" }
+        - obj:
+            x: 165
+            y: 36
+            width: 153
+            height: 64
+            styles: card
+            widgets:
+              - label: { text: "${mdi_recycle}", align: TOP_MID, y: 4, text_font: font_icon, text_color: "${color_accent}" }
+              - label: { text: "Cirkulace", align: BOTTOM_MID, y: -2, text_font: font_sm, text_color: "${color_text}" }
+        - obj:
+            x: 324
+            y: 36
+            width: 150
+            height: 64
+            styles: card
+            widgets:
+              - label: { text: "${mdi_shower}", align: TOP_MID, y: 4, text_font: font_icon, text_color: "${color_on}" }
+              - label: { text: "Ohřev TUV", align: BOTTOM_MID, y: -2, text_font: font_sm, text_color: "${color_text}" }
+        # teploty mřížka 2×2
+        - obj:
+            x: 6
+            y: 108
+            width: 231
+            height: 50
+            styles: card
+            widgets:
+              - label: { text: "Místnost", x: 2, y: 2, text_font: font_sm, text_color: "${color_muted}" }
+              - label: { id: tc_mistnost, text: "--°", x: 2, y: 22, text_font: font_md, text_color: "${color_text}" }
+              - label: { id: tc_mistnost_poz, text: "/ --°", x: 70, y: 26, text_font: font_sm, text_color: "${color_muted}" }
+        - obj:
+            x: 243
+            y: 108
+            width: 231
+            height: 50
+            styles: card
+            widgets:
+              - label: { text: "TUV", x: 2, y: 2, text_font: font_sm, text_color: "${color_muted}" }
+              - label: { id: tc_tuv, text: "--°", x: 2, y: 22, text_font: font_md, text_color: "${color_on}" }
+        - obj:
+            x: 6
+            y: 164
+            width: 231
+            height: 50
+            styles: card
+            widgets:
+              - label: { text: "Zpátečka", x: 2, y: 2, text_font: font_sm, text_color: "${color_muted}" }
+              - label: { id: tc_zpat, text: "--°", x: 2, y: 22, text_font: font_md, text_color: "${color_text}" }
+        - obj:
+            x: 243
+            y: 164
+            width: 231
+            height: 50
+            styles: card
+            widgets:
+              - label: { text: "Venkovní", x: 2, y: 2, text_font: font_sm, text_color: "${color_muted}" }
+              - label: { id: tc_venek, text: "--°", x: 2, y: 22, text_font: font_md, text_color: "${color_text}" }
+        # boost akce
+        - button:
+            x: 6
+            y: 222
+            width: 468
+            height: 56
+            widgets:
+              - label: { id: btn_boost_lbl, text: "Mimořádný ohřev TUV", align: CENTER, text_font: font_md }
+            on_short_click:
+              - homeassistant.action: { action: input_boolean.toggle, data: { entity_id: input_boolean.acond_dhw_boost } }
+        - button:
+            align: BOTTOM_LEFT
+            x: 4
+            y: -2
+            width: 54
+            height: 30
+            on_short_click:
+              - script.execute: lvgl_prev_page
+            widgets:
+              - label: { text: "<", align: CENTER, text_font: font_md }
+        - label: { text: "4/4", align: BOTTOM_MID, y: -8, text_color: "${color_muted}", text_font: font_sm }
+        - button:
+            align: BOTTOM_RIGHT
+            x: -4
+            y: -2
+            width: 54
+            height: 30
+            on_short_click:
+              - script.execute: lvgl_next_page
+            widgets:
+              - label: { text: ">", align: CENTER, text_font: font_md }
+    # ---------- DETAIL: Pokoj Kuba ----------
+    - id: page_kuba
+      bg_color: "${color_bg}"
+      widgets:
+        - label: { text: "Pokoj Kuba", align: TOP_MID, y: 8, text_font: font_md, text_color: "${color_text}" }
+        - button:
+            align: TOP_LEFT
+            x: 6
+            y: 4
+            width: 70
+            height: 32
+            on_short_click:
+              - lvgl.page.show: page_lights
+            widgets:
+              - label: { text: "< Zpět", align: CENTER, text_font: font_sm }
+        - button:
+            x: 6
+            y: 46
+            width: 230
+            height: 56
+            on_short_click:
+              - homeassistant.action: { action: switch.toggle, data: { entity_id: switch.pokoje_kluci_l1 } }
+            widgets:
+              - label: { id: d_k_strop, text: "${mdi_ceiling}", x: 10, align: LEFT_MID, text_font: font_icon, text_color: "${color_off}" }
+              - label: { text: "Strop", x: 44, align: LEFT_MID, text_font: font_sm, text_color: "${color_text}" }
+        - button:
+            x: 244
+            y: 46
+            width: 230
+            height: 56
+            on_short_click:
+              - homeassistant.action: { action: switch.toggle, data: { entity_id: switch.sonoff_10009ad122 } }
+            on_long_press:
+              - lambda: |-
+                  id(timer_entity) = "switch.sonoff_10009ad122";
+                  id(timer_domain) = "switch";
+              - lvgl.label.update: { id: timer_title, text: "Časovač: sonoff_10009ad" }
+              - lvgl.page.show: page_timer
+            widgets:
+              - label: { id: d_k_lamp, text: "${mdi_lamp}", x: 10, align: LEFT_MID, text_font: font_icon, text_color: "${color_off}" }
+              - label: { text: "Lampičky", x: 44, align: LEFT_MID, text_font: font_sm, text_color: "${color_text}" }
+        - button:
+            x: 6
+            y: 110
+            width: 230
+            height: 56
+            on_short_click:
+              - homeassistant.action: { action: switch.toggle, data: { entity_id: switch.sonoff_10009a32ac } }
+            on_long_press:
+              - lambda: |-
+                  id(timer_entity) = "switch.sonoff_10009a32ac";
+                  id(timer_domain) = "switch";
+              - lvgl.label.update: { id: timer_title, text: "Časovač: sonoff_10009a3" }
+              - lvgl.page.show: page_timer
+            widgets:
+              - label: { id: d_k_lampp, text: "${mdi_lamp}", x: 10, align: LEFT_MID, text_font: font_icon, text_color: "${color_off}" }
+              - label: { text: "Lampičky postel", x: 44, align: LEFT_MID, text_font: font_sm, text_color: "${color_text}" }
+        - button:
+            x: 244
+            y: 110
+            width: 230
+            height: 56
+            on_short_click:
+              - homeassistant.action: { action: switch.toggle, data: { entity_id: switch.sonoff_10009afb37 } }
+            on_long_press:
+              - lambda: |-
+                  id(timer_entity) = "switch.sonoff_10009afb37";
+                  id(timer_domain) = "switch";
+              - lvgl.label.update: { id: timer_title, text: "Časovač: sonoff_10009af" }
+              - lvgl.page.show: page_timer
+            widgets:
+              - label: { id: d_k_mesic, text: "${mdi_led}", x: 10, align: LEFT_MID, text_font: font_icon, text_color: "${color_off}" }
+              - label: { text: "Měsíc", x: 44, align: LEFT_MID, text_font: font_sm, text_color: "${color_text}" }
+        - button:
+            x: 6
+            y: 174
+            width: 230
+            height: 56
+            on_short_click:
+              - homeassistant.action: { action: light.toggle, data: { entity_id: light.kuba_led_podpostel } }
+            on_long_press:
+              - lambda: |-
+                  id(timer_entity) = "light.kuba_led_podpostel";
+                  id(timer_domain) = "light";
+              - lvgl.label.update: { id: timer_title, text: "Časovač: kuba_led_podpo" }
+              - lvgl.page.show: page_timer
+            widgets:
+              - label: { id: d_k_led, text: "${mdi_led}", x: 10, align: LEFT_MID, text_font: font_icon, text_color: "${color_off}" }
+              - label: { text: "LED podpostel", x: 44, align: LEFT_MID, text_font: font_sm, text_color: "${color_text}" }
+    # ---------- DETAIL: Pokoj Tomík ----------
+    - id: page_tomik
+      bg_color: "${color_bg}"
+      widgets:
+        - label: { text: "Pokoj Tomík", align: TOP_MID, y: 8, text_font: font_md, text_color: "${color_text}" }
+        - button:
+            align: TOP_LEFT
+            x: 6
+            y: 4
+            width: 70
+            height: 32
+            on_short_click:
+              - lvgl.page.show: page_lights
+            widgets:
+              - label: { text: "< Zpět", align: CENTER, text_font: font_sm }
+        - button:
+            x: 6
+            y: 46
+            width: 230
+            height: 56
+            on_short_click:
+              - homeassistant.action: { action: switch.toggle, data: { entity_id: switch.pokoje_kluci_l2 } }
+            widgets:
+              - label: { id: d_t_strop, text: "${mdi_ceiling}", x: 10, align: LEFT_MID, text_font: font_icon, text_color: "${color_off}" }
+              - label: { text: "Strop", x: 44, align: LEFT_MID, text_font: font_sm, text_color: "${color_text}" }
+        - button:
+            x: 244
+            y: 46
+            width: 230
+            height: 56
+            on_short_click:
+              - homeassistant.action: { action: switch.toggle, data: { entity_id: switch.sonoff_10023c696d } }
+            on_long_press:
+              - lambda: |-
+                  id(timer_entity) = "switch.sonoff_10023c696d";
+                  id(timer_domain) = "switch";
+              - lvgl.label.update: { id: timer_title, text: "Časovač: sonoff_10023c6" }
+              - lvgl.page.show: page_timer
+            widgets:
+              - label: { id: d_t_neon, text: "${mdi_led}", x: 10, align: LEFT_MID, text_font: font_icon, text_color: "${color_off}" }
+              - label: { text: "Neon", x: 44, align: LEFT_MID, text_font: font_sm, text_color: "${color_text}" }
+    # ---------- DETAIL: Pokoj holky ----------
+    - id: page_holky
+      bg_color: "${color_bg}"
+      widgets:
+        - label: { text: "Pokoj holky", align: TOP_MID, y: 8, text_font: font_md, text_color: "${color_text}" }
+        - button:
+            align: TOP_LEFT
+            x: 6
+            y: 4
+            width: 70
+            height: 32
+            on_short_click:
+              - lvgl.page.show: page_lights
+            widgets:
+              - label: { text: "< Zpět", align: CENTER, text_font: font_sm }
+        - button:
+            x: 6
+            y: 46
+            width: 230
+            height: 56
+            on_short_click:
+              - homeassistant.action: { action: switch.toggle, data: { entity_id: switch.pokoj_holky } }
+            widgets:
+              - label: { id: d_h_strop, text: "${mdi_ceiling}", x: 10, align: LEFT_MID, text_font: font_icon, text_color: "${color_off}" }
+              - label: { text: "Strop", x: 44, align: LEFT_MID, text_font: font_sm, text_color: "${color_text}" }
+        - button:
+            x: 244
+            y: 46
+            width: 230
+            height: 56
+            on_short_click:
+              - homeassistant.action: { action: switch.toggle, data: { entity_id: switch.sonoff_10022c62c4 } }
+            on_long_press:
+              - lambda: |-
+                  id(timer_entity) = "switch.sonoff_10022c62c4";
+                  id(timer_domain) = "switch";
+              - lvgl.label.update: { id: timer_title, text: "Časovač: sonoff_10022c6" }
+              - lvgl.page.show: page_timer
+            widgets:
+              - label: { id: d_h_neon, text: "${mdi_led}", x: 10, align: LEFT_MID, text_font: font_icon, text_color: "${color_off}" }
+              - label: { text: "Neony", x: 44, align: LEFT_MID, text_font: font_sm, text_color: "${color_text}" }
+        - button:
+            x: 6
+            y: 110
+            width: 230
+            height: 56
+            on_short_click:
+              - homeassistant.action: { action: switch.toggle, data: { entity_id: switch.0xc02cedfffef0d0f8 } }
+            on_long_press:
+              - lambda: |-
+                  id(timer_entity) = "switch.0xc02cedfffef0d0f8";
+                  id(timer_domain) = "switch";
+              - lvgl.label.update: { id: timer_title, text: "Časovač: 0xc02cedfffef0" }
+              - lvgl.page.show: page_timer
+            widgets:
+              - label: { id: d_h_lamp, text: "${mdi_lamp}", x: 10, align: LEFT_MID, text_font: font_icon, text_color: "${color_off}" }
+              - label: { text: "Lampičky", x: 44, align: LEFT_MID, text_font: font_sm, text_color: "${color_text}" }
+        - button:
+            x: 244
+            y: 110
+            width: 230
+            height: 56
+            on_short_click:
+              - homeassistant.action: { action: switch.toggle, data: { entity_id: switch.sonoff_10026ecf58 } }
+            on_long_press:
+              - lambda: |-
+                  id(timer_entity) = "switch.sonoff_10026ecf58";
+                  id(timer_domain) = "switch";
+              - lvgl.label.update: { id: timer_title, text: "Časovač: sonoff_10026ec" }
+              - lvgl.page.show: page_timer
+            widgets:
+              - label: { id: d_h_audio, text: "${mdi_speaker}", x: 10, align: LEFT_MID, text_font: font_icon, text_color: "${color_off}" }
+              - label: { text: "LG Soundbar", x: 44, align: LEFT_MID, text_font: font_sm, text_color: "${color_text}" }
+    # ---------- DIALOG: ČASOVAČ ----------
+    - id: page_timer
+      bg_color: "${color_bg}"
+      widgets:
+        - label: { id: timer_title, text: "Časovač", align: TOP_MID, y: 12, text_font: font_md, text_color: "${color_text}" }
+        - label: { id: timer_min_lbl, text: "60 min", align: TOP_MID, y: 50, text_font: font_xl, text_color: "${color_on}" }
+        - slider:
+            id: sld_timer
+            align: CENTER
+            y: 0
+            width: 420
+            min_value: 10
+            max_value: 180
+            value: 60
+            on_value:
+              - lvgl.label.update:
+                  id: timer_min_lbl
+                  text: !lambda 'return str_sprintf("%d min", (int)x);'
+        - label: { id: timer_status, text: "krátký=teď, dlouhý=časovač", align: CENTER, y: 50, text_font: font_sm, text_color: "${color_muted}" }
+        - button:
+            align: BOTTOM_LEFT
+            x: 8
+            y: -8
+            width: 150
+            height: 50
+            on_short_click:
+              - lvgl.page.show: page_lights
+            widgets:
+              - label: { text: "Zrušit", align: CENTER, text_font: font_md }
+        - button:
+            align: BOTTOM_RIGHT
+            x: -8
+            y: -8
+            width: 200
+            height: 50
+            on_short_click:
+              - script.execute:
+                  id: timer_run
+                  ent: !lambda 'return id(timer_entity);'
+                  dom: !lambda 'return id(timer_domain);'
+                  mins: !lambda 'return (int)lv_slider_get_value(id(sld_timer));'
+              - lvgl.page.show: page_lights
+            widgets:
+              - label: { text: "Spustit", align: CENTER, text_font: font_md }
+
