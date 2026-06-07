@@ -205,6 +205,70 @@ font:
 # SCRIPTY
 # =============================================================================
 globals:
+  - id: wtilt_ob
+    type: int
+    restore_value: false
+    initial_value: '100'
+  - id: wposg_ob
+    type: int
+    restore_value: false
+    initial_value: '100'
+  - id: wtilt_fr
+    type: int
+    restore_value: false
+    initial_value: '100'
+  - id: wposg_fr
+    type: int
+    restore_value: false
+    initial_value: '100'
+  - id: wtilt_hd
+    type: int
+    restore_value: false
+    initial_value: '100'
+  - id: wposg_hd
+    type: int
+    restore_value: false
+    initial_value: '100'
+  - id: wtilt_ho
+    type: int
+    restore_value: false
+    initial_value: '100'
+  - id: wposg_ho
+    type: int
+    restore_value: false
+    initial_value: '100'
+  - id: wtilt_pr
+    type: int
+    restore_value: false
+    initial_value: '100'
+  - id: wposg_pr
+    type: int
+    restore_value: false
+    initial_value: '100'
+  - id: wtilt_lo
+    type: int
+    restore_value: false
+    initial_value: '100'
+  - id: wposg_lo
+    type: int
+    restore_value: false
+    initial_value: '100'
+  - id: wtilt_ch
+    type: int
+    restore_value: false
+    initial_value: '100'
+  - id: wposg_ch
+    type: int
+    restore_value: false
+    initial_value: '100'
+  - id: wtilt_hk
+    type: int
+    restore_value: false
+    initial_value: '100'
+  - id: wposg_hk
+    type: int
+    restore_value: false
+    initial_value: '100'
   - id: timer_entity
     type: std::string
     restore_value: false
@@ -270,6 +334,230 @@ script:
 # HA SENSORY → LVGL
 # =============================================================================
 sensor:
+  - platform: homeassistant
+    id: wpos_mk
+    entity_id: cover.blind_actuator_4gang_mdrc_d_markyza
+    attribute: current_position
+    on_value:
+      - lvgl.bar.update:
+          id: wbar_mk
+          value: !lambda 'return isnan(x)?0:(int)x;'
+  - platform: homeassistant
+    id: wpos_ob
+    entity_id: cover.zal_okno_obyvak_zal_okno_obyvak
+    attribute: current_position
+    on_value:
+      - lambda: 'id(wposg_ob) = isnan(x)?100:(int)x;'
+      - lvgl.bar.update:
+          id: wbar_ob
+          value: !lambda 'return isnan(x)?100:(int)x;'
+      - lvgl.slider.update:
+          id: pos_ob
+          value: !lambda 'return isnan(x)?100:(int)x;'
+  - platform: homeassistant
+    id: wtiltv_ob
+    entity_id: cover.zal_okno_obyvak_zal_okno_obyvak
+    attribute: current_tilt_position
+    on_value:
+      - lambda: 'id(wtilt_ob) = isnan(x)?100:(int)x;'
+      - lvgl.widget.update:
+          id: wbar_ob
+          bg_color: !lambda |-
+            int t = isnan(x)?100:(int)x;
+            uint8_t g = (uint8_t)(28 + t*1.6f);
+            return Color(g,g,g);
+      - lvgl.slider.update:
+          id: tlt_ob
+          value: !lambda 'return isnan(x)?100:(int)x;'
+  - platform: homeassistant
+    id: wpos_fr
+    entity_id: cover.blind_actuator_4gang_mdrc_c_obyvak_fr_okno
+    attribute: current_position
+    on_value:
+      - lambda: 'id(wposg_fr) = isnan(x)?100:(int)x;'
+      - lvgl.bar.update:
+          id: wbar_fr
+          value: !lambda 'return isnan(x)?100:(int)x;'
+      - lvgl.slider.update:
+          id: pos_fr
+          value: !lambda 'return isnan(x)?100:(int)x;'
+  - platform: homeassistant
+    id: wtiltv_fr
+    entity_id: cover.blind_actuator_4gang_mdrc_c_obyvak_fr_okno
+    attribute: current_tilt_position
+    on_value:
+      - lambda: 'id(wtilt_fr) = isnan(x)?100:(int)x;'
+      - lvgl.widget.update:
+          id: wbar_fr
+          bg_color: !lambda |-
+            int t = isnan(x)?100:(int)x;
+            uint8_t g = (uint8_t)(28 + t*1.6f);
+            return Color(g,g,g);
+      - lvgl.slider.update:
+          id: tlt_fr
+          value: !lambda 'return isnan(x)?100:(int)x;'
+  - platform: homeassistant
+    id: wpos_hd
+    entity_id: cover.blind_actuator_4gang_mdrc_a_pokoj_hoste_dvere
+    attribute: current_position
+    on_value:
+      - lambda: 'id(wposg_hd) = isnan(x)?100:(int)x;'
+      - lvgl.bar.update:
+          id: wbar_hd
+          value: !lambda 'return isnan(x)?100:(int)x;'
+      - lvgl.slider.update:
+          id: pos_hd
+          value: !lambda 'return isnan(x)?100:(int)x;'
+  - platform: homeassistant
+    id: wtiltv_hd
+    entity_id: cover.blind_actuator_4gang_mdrc_a_pokoj_hoste_dvere
+    attribute: current_tilt_position
+    on_value:
+      - lambda: 'id(wtilt_hd) = isnan(x)?100:(int)x;'
+      - lvgl.widget.update:
+          id: wbar_hd
+          bg_color: !lambda |-
+            int t = isnan(x)?100:(int)x;
+            uint8_t g = (uint8_t)(28 + t*1.6f);
+            return Color(g,g,g);
+      - lvgl.slider.update:
+          id: tlt_hd
+          value: !lambda 'return isnan(x)?100:(int)x;'
+  - platform: homeassistant
+    id: wpos_ho
+    entity_id: cover.blind_actuator_4gang_mdrc_b_pokoj_hoste_okno
+    attribute: current_position
+    on_value:
+      - lambda: 'id(wposg_ho) = isnan(x)?100:(int)x;'
+      - lvgl.bar.update:
+          id: wbar_ho
+          value: !lambda 'return isnan(x)?100:(int)x;'
+      - lvgl.slider.update:
+          id: pos_ho
+          value: !lambda 'return isnan(x)?100:(int)x;'
+  - platform: homeassistant
+    id: wtiltv_ho
+    entity_id: cover.blind_actuator_4gang_mdrc_b_pokoj_hoste_okno
+    attribute: current_tilt_position
+    on_value:
+      - lambda: 'id(wtilt_ho) = isnan(x)?100:(int)x;'
+      - lvgl.widget.update:
+          id: wbar_ho
+          bg_color: !lambda |-
+            int t = isnan(x)?100:(int)x;
+            uint8_t g = (uint8_t)(28 + t*1.6f);
+            return Color(g,g,g);
+      - lvgl.slider.update:
+          id: tlt_ho
+          value: !lambda 'return isnan(x)?100:(int)x;'
+  - platform: homeassistant
+    id: wpos_pr
+    entity_id: cover.senzor_ovladac_zaluzie_1_1_nasobny_zaluzie_pracovna
+    attribute: current_position
+    on_value:
+      - lambda: 'id(wposg_pr) = isnan(x)?100:(int)x;'
+      - lvgl.bar.update:
+          id: wbar_pr
+          value: !lambda 'return isnan(x)?100:(int)x;'
+      - lvgl.slider.update:
+          id: pos_pr
+          value: !lambda 'return isnan(x)?100:(int)x;'
+  - platform: homeassistant
+    id: wtiltv_pr
+    entity_id: cover.senzor_ovladac_zaluzie_1_1_nasobny_zaluzie_pracovna
+    attribute: current_tilt_position
+    on_value:
+      - lambda: 'id(wtilt_pr) = isnan(x)?100:(int)x;'
+      - lvgl.widget.update:
+          id: wbar_pr
+          bg_color: !lambda |-
+            int t = isnan(x)?100:(int)x;
+            uint8_t g = (uint8_t)(28 + t*1.6f);
+            return Color(g,g,g);
+      - lvgl.slider.update:
+          id: tlt_pr
+          value: !lambda 'return isnan(x)?100:(int)x;'
+  - platform: homeassistant
+    id: wpos_lo
+    entity_id: cover.senzor_ovladac_zaluzie_1_1_nasobny_senzor_ovladac_zaluzie_1_1_nasobny_2
+    attribute: current_position
+    on_value:
+      - lambda: 'id(wposg_lo) = isnan(x)?100:(int)x;'
+      - lvgl.bar.update:
+          id: wbar_lo
+          value: !lambda 'return isnan(x)?100:(int)x;'
+      - lvgl.slider.update:
+          id: pos_lo
+          value: !lambda 'return isnan(x)?100:(int)x;'
+  - platform: homeassistant
+    id: wtiltv_lo
+    entity_id: cover.senzor_ovladac_zaluzie_1_1_nasobny_senzor_ovladac_zaluzie_1_1_nasobny_2
+    attribute: current_tilt_position
+    on_value:
+      - lambda: 'id(wtilt_lo) = isnan(x)?100:(int)x;'
+      - lvgl.widget.update:
+          id: wbar_lo
+          bg_color: !lambda |-
+            int t = isnan(x)?100:(int)x;
+            uint8_t g = (uint8_t)(28 + t*1.6f);
+            return Color(g,g,g);
+      - lvgl.slider.update:
+          id: tlt_lo
+          value: !lambda 'return isnan(x)?100:(int)x;'
+  - platform: homeassistant
+    id: wpos_ch
+    entity_id: cover.senzor_ovladac_zaluzie_1_1_nasobny_senzor_ovladac_zaluzie_1_1_nasobny
+    attribute: current_position
+    on_value:
+      - lambda: 'id(wposg_ch) = isnan(x)?100:(int)x;'
+      - lvgl.bar.update:
+          id: wbar_ch
+          value: !lambda 'return isnan(x)?100:(int)x;'
+      - lvgl.slider.update:
+          id: pos_ch
+          value: !lambda 'return isnan(x)?100:(int)x;'
+  - platform: homeassistant
+    id: wtiltv_ch
+    entity_id: cover.senzor_ovladac_zaluzie_1_1_nasobny_senzor_ovladac_zaluzie_1_1_nasobny
+    attribute: current_tilt_position
+    on_value:
+      - lambda: 'id(wtilt_ch) = isnan(x)?100:(int)x;'
+      - lvgl.widget.update:
+          id: wbar_ch
+          bg_color: !lambda |-
+            int t = isnan(x)?100:(int)x;
+            uint8_t g = (uint8_t)(28 + t*1.6f);
+            return Color(g,g,g);
+      - lvgl.slider.update:
+          id: tlt_ch
+          value: !lambda 'return isnan(x)?100:(int)x;'
+  - platform: homeassistant
+    id: wpos_hk
+    entity_id: cover.senzor_ovladac_zaluzie_1_1_nasobny_senzor_ovladac_zaluzie_1_1_nasobny_3
+    attribute: current_position
+    on_value:
+      - lambda: 'id(wposg_hk) = isnan(x)?100:(int)x;'
+      - lvgl.bar.update:
+          id: wbar_hk
+          value: !lambda 'return isnan(x)?100:(int)x;'
+      - lvgl.slider.update:
+          id: pos_hk
+          value: !lambda 'return isnan(x)?100:(int)x;'
+  - platform: homeassistant
+    id: wtiltv_hk
+    entity_id: cover.senzor_ovladac_zaluzie_1_1_nasobny_senzor_ovladac_zaluzie_1_1_nasobny_3
+    attribute: current_tilt_position
+    on_value:
+      - lambda: 'id(wtilt_hk) = isnan(x)?100:(int)x;'
+      - lvgl.widget.update:
+          id: wbar_hk
+          bg_color: !lambda |-
+            int t = isnan(x)?100:(int)x;
+            uint8_t g = (uint8_t)(28 + t*1.6f);
+            return Color(g,g,g);
+      - lvgl.slider.update:
+          id: tlt_hk
+          value: !lambda 'return isnan(x)?100:(int)x;'
   - platform: homeassistant
     id: ha_misol_teplota
     entity_id: sensor.misol_teplota
@@ -528,7 +816,7 @@ lvgl:
             width: 50
             height: 28
             on_short_click:
-              - script.execute: lvgl_prev_page
+              - lvgl.page.show: page_tc
             widgets:
               - label: { text: "<", align: CENTER, text_font: font_md }
         - button:
@@ -538,77 +826,451 @@ lvgl:
             width: 50
             height: 28
             on_short_click:
-              - script.execute: lvgl_next_page
+              - lvgl.page.show: page_blinds
             widgets:
               - label: { text: ">", align: CENTER, text_font: font_md }
 
-    # ---------- STRÁNKA 2: ŽALUZIE ----------
+    # ---------- STRÁNKA 2: ŽALUZIE (okno: šedá shora = zakryto, sklo dole = otevřeno) ----------
     - id: page_blinds
       bg_color: "${color_bg}"
       widgets:
         - label: { text: "Žaluzie", x: 8, y: 6, text_font: font_md, text_color: "${color_text}" }
+        - label: { text: "šedá shora = zakryto", align: TOP_RIGHT, x: -8, y: 10, text_font: font_sm, text_color: "${color_muted}" }
+        - button:
+            id: wcell_ob
+            x: 6
+            y: 30
+            width: 90
+            height: 92
+            bg_color: 0x161b22
+            bg_opa: COVER
+            border_width: 1
+            border_color: 0x2a313b
+            radius: 4
+            on_short_click:
+              - lvgl.page.show: pgw_ob
+            widgets:
+              - bar:
+                  id: wbar_ob
+                  clickable: false
+                  align: TOP_MID
+                  y: 5
+                  width: 50
+                  height: 56
+                  radius: 0
+                  min_value: 0
+                  max_value: 100
+                  value: 0
+                  bg_color: 0x5a6068
+                  bg_opa: COVER
+                  border_width: 1
+                  border_color: 0x10141a
+                  indicator:
+                    bg_color: 0xBFE3F5
+                    bg_opa: COVER
+                    radius: 0
+              - label:
+                  id: wlbl_ob
+                  clickable: false
+                  text: "Obývák"
+                  align: BOTTOM_MID
+                  y: -4
+                  text_font: font_sm
+                  text_color: 0xFFFFFF
+        - button:
+            id: wcell_fr
+            x: 100
+            y: 30
+            width: 90
+            height: 92
+            bg_color: 0x161b22
+            bg_opa: COVER
+            border_width: 1
+            border_color: 0x2a313b
+            radius: 4
+            on_short_click:
+              - lvgl.page.show: pgw_fr
+            widgets:
+              - bar:
+                  id: wbar_fr
+                  clickable: false
+                  align: TOP_MID
+                  y: 5
+                  width: 50
+                  height: 56
+                  radius: 0
+                  min_value: 0
+                  max_value: 100
+                  value: 0
+                  bg_color: 0x5a6068
+                  bg_opa: COVER
+                  border_width: 1
+                  border_color: 0x10141a
+                  indicator:
+                    bg_color: 0xBFE3F5
+                    bg_opa: COVER
+                    radius: 0
+              - label:
+                  id: wlbl_fr
+                  clickable: false
+                  text: "Fr.okno"
+                  align: BOTTOM_MID
+                  y: -4
+                  text_font: font_sm
+                  text_color: 0xFFFFFF
+        - button:
+            id: wcell_hd
+            x: 194
+            y: 30
+            width: 90
+            height: 92
+            bg_color: 0x161b22
+            bg_opa: COVER
+            border_width: 1
+            border_color: 0x2a313b
+            radius: 4
+            on_short_click:
+              - lvgl.page.show: pgw_hd
+            widgets:
+              - bar:
+                  id: wbar_hd
+                  clickable: false
+                  align: TOP_MID
+                  y: 5
+                  width: 50
+                  height: 56
+                  radius: 0
+                  min_value: 0
+                  max_value: 100
+                  value: 0
+                  bg_color: 0x5a6068
+                  bg_opa: COVER
+                  border_width: 1
+                  border_color: 0x10141a
+                  indicator:
+                    bg_color: 0xBFE3F5
+                    bg_opa: COVER
+                    radius: 0
+              - label:
+                  id: wlbl_hd
+                  clickable: false
+                  text: "Hosté dv"
+                  align: BOTTOM_MID
+                  y: -4
+                  text_font: font_sm
+                  text_color: 0xFFFFFF
+        - button:
+            id: wcell_ho
+            x: 288
+            y: 30
+            width: 90
+            height: 92
+            bg_color: 0x161b22
+            bg_opa: COVER
+            border_width: 1
+            border_color: 0x2a313b
+            radius: 4
+            on_short_click:
+              - lvgl.page.show: pgw_ho
+            widgets:
+              - bar:
+                  id: wbar_ho
+                  clickable: false
+                  align: TOP_MID
+                  y: 5
+                  width: 50
+                  height: 56
+                  radius: 0
+                  min_value: 0
+                  max_value: 100
+                  value: 0
+                  bg_color: 0x5a6068
+                  bg_opa: COVER
+                  border_width: 1
+                  border_color: 0x10141a
+                  indicator:
+                    bg_color: 0xBFE3F5
+                    bg_opa: COVER
+                    radius: 0
+              - label:
+                  id: wlbl_ho
+                  clickable: false
+                  text: "Hosté ok"
+                  align: BOTTOM_MID
+                  y: -4
+                  text_font: font_sm
+                  text_color: 0xFFFFFF
+        - button:
+            id: wcell_pr
+            x: 382
+            y: 30
+            width: 90
+            height: 92
+            bg_color: 0x161b22
+            bg_opa: COVER
+            border_width: 1
+            border_color: 0x2a313b
+            radius: 4
+            on_short_click:
+              - lvgl.page.show: pgw_pr
+            widgets:
+              - bar:
+                  id: wbar_pr
+                  clickable: false
+                  align: TOP_MID
+                  y: 5
+                  width: 50
+                  height: 56
+                  radius: 0
+                  min_value: 0
+                  max_value: 100
+                  value: 0
+                  bg_color: 0x5a6068
+                  bg_opa: COVER
+                  border_width: 1
+                  border_color: 0x10141a
+                  indicator:
+                    bg_color: 0xBFE3F5
+                    bg_opa: COVER
+                    radius: 0
+              - label:
+                  id: wlbl_pr
+                  clickable: false
+                  text: "Pracovna"
+                  align: BOTTOM_MID
+                  y: -4
+                  text_font: font_sm
+                  text_color: 0xFFFFFF
+        - button:
+            id: wcell_lo
+            x: 6
+            y: 132
+            width: 90
+            height: 92
+            bg_color: 0x161b22
+            bg_opa: COVER
+            border_width: 1
+            border_color: 0x2a313b
+            radius: 4
+            on_short_click:
+              - lvgl.page.show: pgw_lo
+            widgets:
+              - bar:
+                  id: wbar_lo
+                  clickable: false
+                  align: TOP_MID
+                  y: 5
+                  width: 50
+                  height: 56
+                  radius: 0
+                  min_value: 0
+                  max_value: 100
+                  value: 0
+                  bg_color: 0x5a6068
+                  bg_opa: COVER
+                  border_width: 1
+                  border_color: 0x10141a
+                  indicator:
+                    bg_color: 0xBFE3F5
+                    bg_opa: COVER
+                    radius: 0
+              - label:
+                  id: wlbl_lo
+                  clickable: false
+                  text: "Ložnice"
+                  align: BOTTOM_MID
+                  y: -4
+                  text_font: font_sm
+                  text_color: 0xFFFFFF
+        - button:
+            id: wcell_ch
+            x: 100
+            y: 132
+            width: 90
+            height: 92
+            bg_color: 0x161b22
+            bg_opa: COVER
+            border_width: 1
+            border_color: 0x2a313b
+            radius: 4
+            on_short_click:
+              - lvgl.page.show: pgw_ch
+            widgets:
+              - bar:
+                  id: wbar_ch
+                  clickable: false
+                  align: TOP_MID
+                  y: 5
+                  width: 50
+                  height: 56
+                  radius: 0
+                  min_value: 0
+                  max_value: 100
+                  value: 0
+                  bg_color: 0x5a6068
+                  bg_opa: COVER
+                  border_width: 1
+                  border_color: 0x10141a
+                  indicator:
+                    bg_color: 0xBFE3F5
+                    bg_opa: COVER
+                    radius: 0
+              - label:
+                  id: wlbl_ch
+                  clickable: false
+                  text: "Chodba"
+                  align: BOTTOM_MID
+                  y: -4
+                  text_font: font_sm
+                  text_color: 0xFFFFFF
+        - button:
+            id: wcell_hk
+            x: 194
+            y: 132
+            width: 90
+            height: 92
+            bg_color: 0x161b22
+            bg_opa: COVER
+            border_width: 1
+            border_color: 0x2a313b
+            radius: 4
+            on_short_click:
+              - lvgl.page.show: pgw_hk
+            widgets:
+              - bar:
+                  id: wbar_hk
+                  clickable: false
+                  align: TOP_MID
+                  y: 5
+                  width: 50
+                  height: 56
+                  radius: 0
+                  min_value: 0
+                  max_value: 100
+                  value: 0
+                  bg_color: 0x5a6068
+                  bg_opa: COVER
+                  border_width: 1
+                  border_color: 0x10141a
+                  indicator:
+                    bg_color: 0xBFE3F5
+                    bg_opa: COVER
+                    radius: 0
+              - label:
+                  id: wlbl_hk
+                  clickable: false
+                  text: "Holky"
+                  align: BOTTOM_MID
+                  y: -4
+                  text_font: font_sm
+                  text_color: 0xFFFFFF
+        - button:
+            id: wcell_mk
+            x: 288
+            y: 132
+            width: 90
+            height: 92
+            bg_color: 0x161b22
+            bg_opa: COVER
+            border_width: 1
+            border_color: 0x2a313b
+            radius: 4
+            on_short_click:
+              - lvgl.page.show: pgw_mk
+            widgets:
+              - bar:
+                  id: wbar_mk
+                  clickable: false
+                  align: TOP_MID
+                  y: 5
+                  width: 50
+                  height: 56
+                  radius: 0
+                  min_value: 0
+                  max_value: 100
+                  value: 0
+                  bg_color: 0x1c1c1c
+                  bg_opa: COVER
+                  border_width: 1
+                  border_color: 0x10141a
+                  indicator:
+                    bg_color: 0xBFE3F5
+                    bg_opa: COVER
+                    radius: 0
+              - label:
+                  id: wlbl_mk
+                  clickable: false
+                  text: "Markýza"
+                  align: BOTTOM_MID
+                  y: -4
+                  text_font: font_sm
+                  text_color: 0xFFFFFF
         - button:
             x: 6
-            y: 38
-            width: 150
-            height: 44
-            widgets: [ { label: { text: "Vytáhnout vše", align: CENTER, text_font: font_sm } } ]
+            y: 236
+            width: 90
+            height: 38
             on_short_click:
               - homeassistant.action: { action: cover.open_cover, data: { entity_id: cover.vsecny_zaluzie } }
+            widgets:
+              - label: { text: "Nahoru", clickable: false, align: CENTER, text_font: font_sm }
         - button:
-            x: 6
-            y: 88
-            width: 150
-            height: 44
-            widgets: [ { label: { text: "Zatáhnout vše", align: CENTER, text_font: font_sm } } ]
+            x: 100
+            y: 236
+            width: 90
+            height: 38
             on_short_click:
               - homeassistant.action: { action: cover.close_cover, data: { entity_id: cover.vsecny_zaluzie } }
+            widgets:
+              - label: { text: "Dolů", clickable: false, align: CENTER, text_font: font_sm }
         - button:
-            x: 165
-            y: 38
-            width: 150
-            height: 44
-            widgets: [ { label: { text: "Zastínit jih", align: CENTER, text_font: font_sm } } ]
+            x: 194
+            y: 236
+            width: 90
+            height: 38
             on_short_click:
-              - script.execute: shade_jih
+              - homeassistant.action: { action: script.shade_cover, data: { cv: "cover.zaluzije_jih", tl: "70" } }
+            widgets:
+              - label: { text: "Stín J", clickable: false, align: CENTER, text_font: font_sm }
         - button:
-            x: 165
-            y: 88
-            width: 150
-            height: 44
-            widgets: [ { label: { text: "Zastínit západ", align: CENTER, text_font: font_sm } } ]
+            x: 288
+            y: 236
+            width: 90
+            height: 38
             on_short_click:
-              - script.execute: shade_zapad
+              - homeassistant.action: { action: script.shade_cover, data: { cv: "cover.zaluzije_zapad", tl: "70" } }
+            widgets:
+              - label: { text: "Stín Z", clickable: false, align: CENTER, text_font: font_sm }
         - button:
-            x: 324
-            y: 38
-            width: 150
-            height: 44
-            widgets: [ { label: { text: "Zastínit prac.", align: CENTER, text_font: font_sm } } ]
+            x: 382
+            y: 236
+            width: 90
+            height: 38
             on_short_click:
-              - script.execute: shade_pracovna
-        - label: { text: "Tip: jednotlivá okna a sklon doladíme ve v2", x: 8, y: 150, text_font: font_sm, text_color: "${color_muted}" }
+              - homeassistant.action: { action: script.shade_cover, data: { cv: "cover.senzor_ovladac_zaluzie_1_1_nasobny_zaluzie_pracovna", tl: "70" } }
+            widgets:
+              - label: { text: "Stín prac", clickable: false, align: CENTER, text_font: font_sm }
         - button:
             align: BOTTOM_LEFT
             x: 4
             y: -2
-            width: 54
-            height: 30
+            width: 50
+            height: 28
             on_short_click:
-              - script.execute: lvgl_prev_page
+              - lvgl.page.show: page_lights
             widgets:
-              - label: { text: "<", align: CENTER, text_font: font_md }
-        - label: { text: "2/4", align: BOTTOM_MID, y: -8, text_color: "${color_muted}", text_font: font_sm }
+              - label: { text: "<", clickable: false, align: CENTER, text_font: font_md }
+        - label: { text: "2/4", align: BOTTOM_MID, y: -6, text_color: "${color_muted}", text_font: font_sm }
         - button:
             align: BOTTOM_RIGHT
             x: -4
             y: -2
-            width: 54
-            height: 30
+            width: 50
+            height: 28
             on_short_click:
-              - script.execute: lvgl_next_page
+              - lvgl.page.show: page_meteo
             widgets:
-              - label: { text: ">", align: CENTER, text_font: font_md }
+              - label: { text: ">", clickable: false, align: CENTER, text_font: font_md }
 
     # ---------- STRÁNKA 3: METEO ----------
     - id: page_meteo
@@ -677,7 +1339,7 @@ lvgl:
             width: 54
             height: 30
             on_short_click:
-              - script.execute: lvgl_prev_page
+              - lvgl.page.show: page_blinds
             widgets:
               - label: { text: "<", align: CENTER, text_font: font_md }
         - label: { text: "3/4", align: BOTTOM_MID, y: -8, text_color: "${color_muted}", text_font: font_sm }
@@ -688,7 +1350,7 @@ lvgl:
             width: 54
             height: 30
             on_short_click:
-              - script.execute: lvgl_next_page
+              - lvgl.page.show: page_tc
             widgets:
               - label: { text: ">", align: CENTER, text_font: font_md }
 
@@ -781,7 +1443,7 @@ lvgl:
             width: 54
             height: 30
             on_short_click:
-              - script.execute: lvgl_prev_page
+              - lvgl.page.show: page_meteo
             widgets:
               - label: { text: "<", align: CENTER, text_font: font_md }
         - label: { text: "4/4", align: BOTTOM_MID, y: -8, text_color: "${color_muted}", text_font: font_sm }
@@ -792,7 +1454,7 @@ lvgl:
             width: 54
             height: 30
             on_short_click:
-              - script.execute: lvgl_next_page
+              - lvgl.page.show: page_lights
             widgets:
               - label: { text: ">", align: CENTER, text_font: font_md }
     # ---------- DETAIL: Pokoj Kuba ----------
@@ -1042,4 +1704,741 @@ lvgl:
               - lvgl.page.show: page_lights
             widgets:
               - label: { text: "Spustit", align: CENTER, text_font: font_md }
+    # ---------- DETAIL OKNA: Obývák ----------
+    - id: pgw_ob
+      bg_color: "${color_bg}"
+      widgets:
+        - label: { text: "Obývák", align: TOP_MID, y: 10, text_font: font_md, text_color: "${color_text}" }
+        - button:
+            align: TOP_LEFT
+            x: 6
+            y: 4
+            width: 80
+            height: 32
+            on_short_click:
+              - lvgl.page.show: page_blinds
+            widgets:
+              - label: { text: "< Zpět", clickable: false, align: CENTER, text_font: font_sm }
+        - label: { text: "Poloha", x: 12, y: 40, text_font: font_sm, text_color: "${color_muted}" }
+        - slider:
+            id: pos_ob
+            x: 16
+            y: 58
+            width: 44
+            height: 198
+            min_value: 0
+            max_value: 100
+            value: 0
+            on_release:
+              - homeassistant.action:
+                  action: cover.set_cover_position
+                  data_template:
+                    entity_id: cover.zal_okno_obyvak_zal_okno_obyvak
+                    position: "{{ v }}"
+                  variables:
+                    v: !lambda 'return lv_slider_get_value(id(pos_ob));'
+        - button:
+            x: 70
+            y: 44
+            width: 198
+            height: 54
+            on_short_click:
+              - homeassistant.action: { action: cover.open_cover, data: { entity_id: cover.zal_okno_obyvak_zal_okno_obyvak } }
+            widgets:
+              - label: { text: "Vytáhnout", clickable: false, align: CENTER, text_font: font_md }
+        - button:
+            x: 270
+            y: 44
+            width: 198
+            height: 54
+            on_short_click:
+              - homeassistant.action: { action: script.shade_cover, data: { cv: "cover.zal_okno_obyvak_zal_okno_obyvak", tl: "0" } }
+            widgets:
+              - label: { text: "Zatáhnout (tma)", clickable: false, align: CENTER, text_font: font_md }
+        - button:
+            x: 70
+            y: 102
+            width: 198
+            height: 54
+            on_short_click:
+              - homeassistant.action: { action: script.shade_cover, data: { cv: "cover.zal_okno_obyvak_zal_okno_obyvak", tl: "70" } }
+            widgets:
+              - label: { text: "Sklon stínění (70)", clickable: false, align: CENTER, text_font: font_sm }
+        - button:
+            x: 270
+            y: 102
+            width: 198
+            height: 54
+            on_short_click:
+              - homeassistant.action: { action: cover.set_cover_tilt_position, data: { entity_id: cover.zal_okno_obyvak_zal_okno_obyvak, tilt_position: "100" } }
+            widgets:
+              - label: { text: "Lamely vodorovně", clickable: false, align: CENTER, text_font: font_sm }
+        - label: { text: "Sklon lamel", x: 90, y: 262, text_font: font_sm, text_color: "${color_muted}" }
+        - slider:
+            id: tlt_ob
+            x: 90
+            y: 286
+            width: 360
+            height: 28
+            min_value: 0
+            max_value: 100
+            value: 0
+            on_release:
+              - homeassistant.action:
+                  action: cover.set_cover_tilt_position
+                  data_template:
+                    entity_id: cover.zal_okno_obyvak_zal_okno_obyvak
+                    tilt_position: "{{ v }}"
+                  variables:
+                    v: !lambda 'return lv_slider_get_value(id(tlt_ob));'
+
+    # ---------- DETAIL OKNA: Fr.okno ----------
+    - id: pgw_fr
+      bg_color: "${color_bg}"
+      widgets:
+        - label: { text: "Fr.okno", align: TOP_MID, y: 10, text_font: font_md, text_color: "${color_text}" }
+        - button:
+            align: TOP_LEFT
+            x: 6
+            y: 4
+            width: 80
+            height: 32
+            on_short_click:
+              - lvgl.page.show: page_blinds
+            widgets:
+              - label: { text: "< Zpět", clickable: false, align: CENTER, text_font: font_sm }
+        - label: { text: "Poloha", x: 12, y: 40, text_font: font_sm, text_color: "${color_muted}" }
+        - slider:
+            id: pos_fr
+            x: 16
+            y: 58
+            width: 44
+            height: 198
+            min_value: 0
+            max_value: 100
+            value: 0
+            on_release:
+              - homeassistant.action:
+                  action: cover.set_cover_position
+                  data_template:
+                    entity_id: cover.blind_actuator_4gang_mdrc_c_obyvak_fr_okno
+                    position: "{{ v }}"
+                  variables:
+                    v: !lambda 'return lv_slider_get_value(id(pos_fr));'
+        - button:
+            x: 70
+            y: 44
+            width: 198
+            height: 54
+            on_short_click:
+              - homeassistant.action: { action: cover.open_cover, data: { entity_id: cover.blind_actuator_4gang_mdrc_c_obyvak_fr_okno } }
+            widgets:
+              - label: { text: "Vytáhnout", clickable: false, align: CENTER, text_font: font_md }
+        - button:
+            x: 270
+            y: 44
+            width: 198
+            height: 54
+            on_short_click:
+              - homeassistant.action: { action: script.shade_cover, data: { cv: "cover.blind_actuator_4gang_mdrc_c_obyvak_fr_okno", tl: "0" } }
+            widgets:
+              - label: { text: "Zatáhnout (tma)", clickable: false, align: CENTER, text_font: font_md }
+        - button:
+            x: 70
+            y: 102
+            width: 198
+            height: 54
+            on_short_click:
+              - homeassistant.action: { action: script.shade_cover, data: { cv: "cover.blind_actuator_4gang_mdrc_c_obyvak_fr_okno", tl: "70" } }
+            widgets:
+              - label: { text: "Sklon stínění (70)", clickable: false, align: CENTER, text_font: font_sm }
+        - button:
+            x: 270
+            y: 102
+            width: 198
+            height: 54
+            on_short_click:
+              - homeassistant.action: { action: cover.set_cover_tilt_position, data: { entity_id: cover.blind_actuator_4gang_mdrc_c_obyvak_fr_okno, tilt_position: "100" } }
+            widgets:
+              - label: { text: "Lamely vodorovně", clickable: false, align: CENTER, text_font: font_sm }
+        - label: { text: "Sklon lamel", x: 90, y: 262, text_font: font_sm, text_color: "${color_muted}" }
+        - slider:
+            id: tlt_fr
+            x: 90
+            y: 286
+            width: 360
+            height: 28
+            min_value: 0
+            max_value: 100
+            value: 0
+            on_release:
+              - homeassistant.action:
+                  action: cover.set_cover_tilt_position
+                  data_template:
+                    entity_id: cover.blind_actuator_4gang_mdrc_c_obyvak_fr_okno
+                    tilt_position: "{{ v }}"
+                  variables:
+                    v: !lambda 'return lv_slider_get_value(id(tlt_fr));'
+
+    # ---------- DETAIL OKNA: Hosté dveře ----------
+    - id: pgw_hd
+      bg_color: "${color_bg}"
+      widgets:
+        - label: { text: "Hosté dveře", align: TOP_MID, y: 10, text_font: font_md, text_color: "${color_text}" }
+        - button:
+            align: TOP_LEFT
+            x: 6
+            y: 4
+            width: 80
+            height: 32
+            on_short_click:
+              - lvgl.page.show: page_blinds
+            widgets:
+              - label: { text: "< Zpět", clickable: false, align: CENTER, text_font: font_sm }
+        - label: { text: "Poloha", x: 12, y: 40, text_font: font_sm, text_color: "${color_muted}" }
+        - slider:
+            id: pos_hd
+            x: 16
+            y: 58
+            width: 44
+            height: 198
+            min_value: 0
+            max_value: 100
+            value: 0
+            on_release:
+              - homeassistant.action:
+                  action: cover.set_cover_position
+                  data_template:
+                    entity_id: cover.blind_actuator_4gang_mdrc_a_pokoj_hoste_dvere
+                    position: "{{ v }}"
+                  variables:
+                    v: !lambda 'return lv_slider_get_value(id(pos_hd));'
+        - button:
+            x: 70
+            y: 44
+            width: 198
+            height: 54
+            on_short_click:
+              - homeassistant.action: { action: cover.open_cover, data: { entity_id: cover.blind_actuator_4gang_mdrc_a_pokoj_hoste_dvere } }
+            widgets:
+              - label: { text: "Vytáhnout", clickable: false, align: CENTER, text_font: font_md }
+        - button:
+            x: 270
+            y: 44
+            width: 198
+            height: 54
+            on_short_click:
+              - homeassistant.action: { action: script.shade_cover, data: { cv: "cover.blind_actuator_4gang_mdrc_a_pokoj_hoste_dvere", tl: "0" } }
+            widgets:
+              - label: { text: "Zatáhnout (tma)", clickable: false, align: CENTER, text_font: font_md }
+        - button:
+            x: 70
+            y: 102
+            width: 198
+            height: 54
+            on_short_click:
+              - homeassistant.action: { action: script.shade_cover, data: { cv: "cover.blind_actuator_4gang_mdrc_a_pokoj_hoste_dvere", tl: "70" } }
+            widgets:
+              - label: { text: "Sklon stínění (70)", clickable: false, align: CENTER, text_font: font_sm }
+        - button:
+            x: 270
+            y: 102
+            width: 198
+            height: 54
+            on_short_click:
+              - homeassistant.action: { action: cover.set_cover_tilt_position, data: { entity_id: cover.blind_actuator_4gang_mdrc_a_pokoj_hoste_dvere, tilt_position: "100" } }
+            widgets:
+              - label: { text: "Lamely vodorovně", clickable: false, align: CENTER, text_font: font_sm }
+        - label: { text: "Sklon lamel", x: 90, y: 262, text_font: font_sm, text_color: "${color_muted}" }
+        - slider:
+            id: tlt_hd
+            x: 90
+            y: 286
+            width: 360
+            height: 28
+            min_value: 0
+            max_value: 100
+            value: 0
+            on_release:
+              - homeassistant.action:
+                  action: cover.set_cover_tilt_position
+                  data_template:
+                    entity_id: cover.blind_actuator_4gang_mdrc_a_pokoj_hoste_dvere
+                    tilt_position: "{{ v }}"
+                  variables:
+                    v: !lambda 'return lv_slider_get_value(id(tlt_hd));'
+
+    # ---------- DETAIL OKNA: Hosté okno ----------
+    - id: pgw_ho
+      bg_color: "${color_bg}"
+      widgets:
+        - label: { text: "Hosté okno", align: TOP_MID, y: 10, text_font: font_md, text_color: "${color_text}" }
+        - button:
+            align: TOP_LEFT
+            x: 6
+            y: 4
+            width: 80
+            height: 32
+            on_short_click:
+              - lvgl.page.show: page_blinds
+            widgets:
+              - label: { text: "< Zpět", clickable: false, align: CENTER, text_font: font_sm }
+        - label: { text: "Poloha", x: 12, y: 40, text_font: font_sm, text_color: "${color_muted}" }
+        - slider:
+            id: pos_ho
+            x: 16
+            y: 58
+            width: 44
+            height: 198
+            min_value: 0
+            max_value: 100
+            value: 0
+            on_release:
+              - homeassistant.action:
+                  action: cover.set_cover_position
+                  data_template:
+                    entity_id: cover.blind_actuator_4gang_mdrc_b_pokoj_hoste_okno
+                    position: "{{ v }}"
+                  variables:
+                    v: !lambda 'return lv_slider_get_value(id(pos_ho));'
+        - button:
+            x: 70
+            y: 44
+            width: 198
+            height: 54
+            on_short_click:
+              - homeassistant.action: { action: cover.open_cover, data: { entity_id: cover.blind_actuator_4gang_mdrc_b_pokoj_hoste_okno } }
+            widgets:
+              - label: { text: "Vytáhnout", clickable: false, align: CENTER, text_font: font_md }
+        - button:
+            x: 270
+            y: 44
+            width: 198
+            height: 54
+            on_short_click:
+              - homeassistant.action: { action: script.shade_cover, data: { cv: "cover.blind_actuator_4gang_mdrc_b_pokoj_hoste_okno", tl: "0" } }
+            widgets:
+              - label: { text: "Zatáhnout (tma)", clickable: false, align: CENTER, text_font: font_md }
+        - button:
+            x: 70
+            y: 102
+            width: 198
+            height: 54
+            on_short_click:
+              - homeassistant.action: { action: script.shade_cover, data: { cv: "cover.blind_actuator_4gang_mdrc_b_pokoj_hoste_okno", tl: "70" } }
+            widgets:
+              - label: { text: "Sklon stínění (70)", clickable: false, align: CENTER, text_font: font_sm }
+        - button:
+            x: 270
+            y: 102
+            width: 198
+            height: 54
+            on_short_click:
+              - homeassistant.action: { action: cover.set_cover_tilt_position, data: { entity_id: cover.blind_actuator_4gang_mdrc_b_pokoj_hoste_okno, tilt_position: "100" } }
+            widgets:
+              - label: { text: "Lamely vodorovně", clickable: false, align: CENTER, text_font: font_sm }
+        - label: { text: "Sklon lamel", x: 90, y: 262, text_font: font_sm, text_color: "${color_muted}" }
+        - slider:
+            id: tlt_ho
+            x: 90
+            y: 286
+            width: 360
+            height: 28
+            min_value: 0
+            max_value: 100
+            value: 0
+            on_release:
+              - homeassistant.action:
+                  action: cover.set_cover_tilt_position
+                  data_template:
+                    entity_id: cover.blind_actuator_4gang_mdrc_b_pokoj_hoste_okno
+                    tilt_position: "{{ v }}"
+                  variables:
+                    v: !lambda 'return lv_slider_get_value(id(tlt_ho));'
+
+    # ---------- DETAIL OKNA: Pracovna ----------
+    - id: pgw_pr
+      bg_color: "${color_bg}"
+      widgets:
+        - label: { text: "Pracovna", align: TOP_MID, y: 10, text_font: font_md, text_color: "${color_text}" }
+        - button:
+            align: TOP_LEFT
+            x: 6
+            y: 4
+            width: 80
+            height: 32
+            on_short_click:
+              - lvgl.page.show: page_blinds
+            widgets:
+              - label: { text: "< Zpět", clickable: false, align: CENTER, text_font: font_sm }
+        - label: { text: "Poloha", x: 12, y: 40, text_font: font_sm, text_color: "${color_muted}" }
+        - slider:
+            id: pos_pr
+            x: 16
+            y: 58
+            width: 44
+            height: 198
+            min_value: 0
+            max_value: 100
+            value: 0
+            on_release:
+              - homeassistant.action:
+                  action: cover.set_cover_position
+                  data_template:
+                    entity_id: cover.senzor_ovladac_zaluzie_1_1_nasobny_zaluzie_pracovna
+                    position: "{{ v }}"
+                  variables:
+                    v: !lambda 'return lv_slider_get_value(id(pos_pr));'
+        - button:
+            x: 70
+            y: 44
+            width: 198
+            height: 54
+            on_short_click:
+              - homeassistant.action: { action: cover.open_cover, data: { entity_id: cover.senzor_ovladac_zaluzie_1_1_nasobny_zaluzie_pracovna } }
+            widgets:
+              - label: { text: "Vytáhnout", clickable: false, align: CENTER, text_font: font_md }
+        - button:
+            x: 270
+            y: 44
+            width: 198
+            height: 54
+            on_short_click:
+              - homeassistant.action: { action: script.shade_cover, data: { cv: "cover.senzor_ovladac_zaluzie_1_1_nasobny_zaluzie_pracovna", tl: "0" } }
+            widgets:
+              - label: { text: "Zatáhnout (tma)", clickable: false, align: CENTER, text_font: font_md }
+        - button:
+            x: 70
+            y: 102
+            width: 198
+            height: 54
+            on_short_click:
+              - homeassistant.action: { action: script.shade_cover, data: { cv: "cover.senzor_ovladac_zaluzie_1_1_nasobny_zaluzie_pracovna", tl: "70" } }
+            widgets:
+              - label: { text: "Sklon stínění (70)", clickable: false, align: CENTER, text_font: font_sm }
+        - button:
+            x: 270
+            y: 102
+            width: 198
+            height: 54
+            on_short_click:
+              - homeassistant.action: { action: cover.set_cover_tilt_position, data: { entity_id: cover.senzor_ovladac_zaluzie_1_1_nasobny_zaluzie_pracovna, tilt_position: "100" } }
+            widgets:
+              - label: { text: "Lamely vodorovně", clickable: false, align: CENTER, text_font: font_sm }
+        - label: { text: "Sklon lamel", x: 90, y: 262, text_font: font_sm, text_color: "${color_muted}" }
+        - slider:
+            id: tlt_pr
+            x: 90
+            y: 286
+            width: 360
+            height: 28
+            min_value: 0
+            max_value: 100
+            value: 0
+            on_release:
+              - homeassistant.action:
+                  action: cover.set_cover_tilt_position
+                  data_template:
+                    entity_id: cover.senzor_ovladac_zaluzie_1_1_nasobny_zaluzie_pracovna
+                    tilt_position: "{{ v }}"
+                  variables:
+                    v: !lambda 'return lv_slider_get_value(id(tlt_pr));'
+
+    # ---------- DETAIL OKNA: Ložnice ----------
+    - id: pgw_lo
+      bg_color: "${color_bg}"
+      widgets:
+        - label: { text: "Ložnice", align: TOP_MID, y: 10, text_font: font_md, text_color: "${color_text}" }
+        - button:
+            align: TOP_LEFT
+            x: 6
+            y: 4
+            width: 80
+            height: 32
+            on_short_click:
+              - lvgl.page.show: page_blinds
+            widgets:
+              - label: { text: "< Zpět", clickable: false, align: CENTER, text_font: font_sm }
+        - label: { text: "Poloha", x: 12, y: 40, text_font: font_sm, text_color: "${color_muted}" }
+        - slider:
+            id: pos_lo
+            x: 16
+            y: 58
+            width: 44
+            height: 198
+            min_value: 0
+            max_value: 100
+            value: 0
+            on_release:
+              - homeassistant.action:
+                  action: cover.set_cover_position
+                  data_template:
+                    entity_id: cover.senzor_ovladac_zaluzie_1_1_nasobny_senzor_ovladac_zaluzie_1_1_nasobny_2
+                    position: "{{ v }}"
+                  variables:
+                    v: !lambda 'return lv_slider_get_value(id(pos_lo));'
+        - button:
+            x: 70
+            y: 44
+            width: 198
+            height: 54
+            on_short_click:
+              - homeassistant.action: { action: cover.open_cover, data: { entity_id: cover.senzor_ovladac_zaluzie_1_1_nasobny_senzor_ovladac_zaluzie_1_1_nasobny_2 } }
+            widgets:
+              - label: { text: "Vytáhnout", clickable: false, align: CENTER, text_font: font_md }
+        - button:
+            x: 270
+            y: 44
+            width: 198
+            height: 54
+            on_short_click:
+              - homeassistant.action: { action: script.shade_cover, data: { cv: "cover.senzor_ovladac_zaluzie_1_1_nasobny_senzor_ovladac_zaluzie_1_1_nasobny_2", tl: "0" } }
+            widgets:
+              - label: { text: "Zatáhnout (tma)", clickable: false, align: CENTER, text_font: font_md }
+        - button:
+            x: 70
+            y: 102
+            width: 198
+            height: 54
+            on_short_click:
+              - homeassistant.action: { action: script.shade_cover, data: { cv: "cover.senzor_ovladac_zaluzie_1_1_nasobny_senzor_ovladac_zaluzie_1_1_nasobny_2", tl: "70" } }
+            widgets:
+              - label: { text: "Sklon stínění (70)", clickable: false, align: CENTER, text_font: font_sm }
+        - button:
+            x: 270
+            y: 102
+            width: 198
+            height: 54
+            on_short_click:
+              - homeassistant.action: { action: cover.set_cover_tilt_position, data: { entity_id: cover.senzor_ovladac_zaluzie_1_1_nasobny_senzor_ovladac_zaluzie_1_1_nasobny_2, tilt_position: "100" } }
+            widgets:
+              - label: { text: "Lamely vodorovně", clickable: false, align: CENTER, text_font: font_sm }
+        - label: { text: "Sklon lamel", x: 90, y: 262, text_font: font_sm, text_color: "${color_muted}" }
+        - slider:
+            id: tlt_lo
+            x: 90
+            y: 286
+            width: 360
+            height: 28
+            min_value: 0
+            max_value: 100
+            value: 0
+            on_release:
+              - homeassistant.action:
+                  action: cover.set_cover_tilt_position
+                  data_template:
+                    entity_id: cover.senzor_ovladac_zaluzie_1_1_nasobny_senzor_ovladac_zaluzie_1_1_nasobny_2
+                    tilt_position: "{{ v }}"
+                  variables:
+                    v: !lambda 'return lv_slider_get_value(id(tlt_lo));'
+
+    # ---------- DETAIL OKNA: Chodba ----------
+    - id: pgw_ch
+      bg_color: "${color_bg}"
+      widgets:
+        - label: { text: "Chodba", align: TOP_MID, y: 10, text_font: font_md, text_color: "${color_text}" }
+        - button:
+            align: TOP_LEFT
+            x: 6
+            y: 4
+            width: 80
+            height: 32
+            on_short_click:
+              - lvgl.page.show: page_blinds
+            widgets:
+              - label: { text: "< Zpět", clickable: false, align: CENTER, text_font: font_sm }
+        - label: { text: "Poloha", x: 12, y: 40, text_font: font_sm, text_color: "${color_muted}" }
+        - slider:
+            id: pos_ch
+            x: 16
+            y: 58
+            width: 44
+            height: 198
+            min_value: 0
+            max_value: 100
+            value: 0
+            on_release:
+              - homeassistant.action:
+                  action: cover.set_cover_position
+                  data_template:
+                    entity_id: cover.senzor_ovladac_zaluzie_1_1_nasobny_senzor_ovladac_zaluzie_1_1_nasobny
+                    position: "{{ v }}"
+                  variables:
+                    v: !lambda 'return lv_slider_get_value(id(pos_ch));'
+        - button:
+            x: 70
+            y: 44
+            width: 198
+            height: 54
+            on_short_click:
+              - homeassistant.action: { action: cover.open_cover, data: { entity_id: cover.senzor_ovladac_zaluzie_1_1_nasobny_senzor_ovladac_zaluzie_1_1_nasobny } }
+            widgets:
+              - label: { text: "Vytáhnout", clickable: false, align: CENTER, text_font: font_md }
+        - button:
+            x: 270
+            y: 44
+            width: 198
+            height: 54
+            on_short_click:
+              - homeassistant.action: { action: script.shade_cover, data: { cv: "cover.senzor_ovladac_zaluzie_1_1_nasobny_senzor_ovladac_zaluzie_1_1_nasobny", tl: "0" } }
+            widgets:
+              - label: { text: "Zatáhnout (tma)", clickable: false, align: CENTER, text_font: font_md }
+        - button:
+            x: 70
+            y: 102
+            width: 198
+            height: 54
+            on_short_click:
+              - homeassistant.action: { action: script.shade_cover, data: { cv: "cover.senzor_ovladac_zaluzie_1_1_nasobny_senzor_ovladac_zaluzie_1_1_nasobny", tl: "70" } }
+            widgets:
+              - label: { text: "Sklon stínění (70)", clickable: false, align: CENTER, text_font: font_sm }
+        - button:
+            x: 270
+            y: 102
+            width: 198
+            height: 54
+            on_short_click:
+              - homeassistant.action: { action: cover.set_cover_tilt_position, data: { entity_id: cover.senzor_ovladac_zaluzie_1_1_nasobny_senzor_ovladac_zaluzie_1_1_nasobny, tilt_position: "100" } }
+            widgets:
+              - label: { text: "Lamely vodorovně", clickable: false, align: CENTER, text_font: font_sm }
+        - label: { text: "Sklon lamel", x: 90, y: 262, text_font: font_sm, text_color: "${color_muted}" }
+        - slider:
+            id: tlt_ch
+            x: 90
+            y: 286
+            width: 360
+            height: 28
+            min_value: 0
+            max_value: 100
+            value: 0
+            on_release:
+              - homeassistant.action:
+                  action: cover.set_cover_tilt_position
+                  data_template:
+                    entity_id: cover.senzor_ovladac_zaluzie_1_1_nasobny_senzor_ovladac_zaluzie_1_1_nasobny
+                    tilt_position: "{{ v }}"
+                  variables:
+                    v: !lambda 'return lv_slider_get_value(id(tlt_ch));'
+
+    # ---------- DETAIL OKNA: Holky ----------
+    - id: pgw_hk
+      bg_color: "${color_bg}"
+      widgets:
+        - label: { text: "Holky", align: TOP_MID, y: 10, text_font: font_md, text_color: "${color_text}" }
+        - button:
+            align: TOP_LEFT
+            x: 6
+            y: 4
+            width: 80
+            height: 32
+            on_short_click:
+              - lvgl.page.show: page_blinds
+            widgets:
+              - label: { text: "< Zpět", clickable: false, align: CENTER, text_font: font_sm }
+        - label: { text: "Poloha", x: 12, y: 40, text_font: font_sm, text_color: "${color_muted}" }
+        - slider:
+            id: pos_hk
+            x: 16
+            y: 58
+            width: 44
+            height: 198
+            min_value: 0
+            max_value: 100
+            value: 0
+            on_release:
+              - homeassistant.action:
+                  action: cover.set_cover_position
+                  data_template:
+                    entity_id: cover.senzor_ovladac_zaluzie_1_1_nasobny_senzor_ovladac_zaluzie_1_1_nasobny_3
+                    position: "{{ v }}"
+                  variables:
+                    v: !lambda 'return lv_slider_get_value(id(pos_hk));'
+        - button:
+            x: 70
+            y: 44
+            width: 198
+            height: 54
+            on_short_click:
+              - homeassistant.action: { action: cover.open_cover, data: { entity_id: cover.senzor_ovladac_zaluzie_1_1_nasobny_senzor_ovladac_zaluzie_1_1_nasobny_3 } }
+            widgets:
+              - label: { text: "Vytáhnout", clickable: false, align: CENTER, text_font: font_md }
+        - button:
+            x: 270
+            y: 44
+            width: 198
+            height: 54
+            on_short_click:
+              - homeassistant.action: { action: script.shade_cover, data: { cv: "cover.senzor_ovladac_zaluzie_1_1_nasobny_senzor_ovladac_zaluzie_1_1_nasobny_3", tl: "0" } }
+            widgets:
+              - label: { text: "Zatáhnout (tma)", clickable: false, align: CENTER, text_font: font_md }
+        - button:
+            x: 70
+            y: 102
+            width: 198
+            height: 54
+            on_short_click:
+              - homeassistant.action: { action: script.shade_cover, data: { cv: "cover.senzor_ovladac_zaluzie_1_1_nasobny_senzor_ovladac_zaluzie_1_1_nasobny_3", tl: "70" } }
+            widgets:
+              - label: { text: "Sklon stínění (70)", clickable: false, align: CENTER, text_font: font_sm }
+        - button:
+            x: 270
+            y: 102
+            width: 198
+            height: 54
+            on_short_click:
+              - homeassistant.action: { action: cover.set_cover_tilt_position, data: { entity_id: cover.senzor_ovladac_zaluzie_1_1_nasobny_senzor_ovladac_zaluzie_1_1_nasobny_3, tilt_position: "100" } }
+            widgets:
+              - label: { text: "Lamely vodorovně", clickable: false, align: CENTER, text_font: font_sm }
+        - label: { text: "Sklon lamel", x: 90, y: 262, text_font: font_sm, text_color: "${color_muted}" }
+        - slider:
+            id: tlt_hk
+            x: 90
+            y: 286
+            width: 360
+            height: 28
+            min_value: 0
+            max_value: 100
+            value: 0
+            on_release:
+              - homeassistant.action:
+                  action: cover.set_cover_tilt_position
+                  data_template:
+                    entity_id: cover.senzor_ovladac_zaluzie_1_1_nasobny_senzor_ovladac_zaluzie_1_1_nasobny_3
+                    tilt_position: "{{ v }}"
+                  variables:
+                    v: !lambda 'return lv_slider_get_value(id(tlt_hk));'
+
+    # ---------- DETAIL OKNA: Markýza ----------
+    - id: pgw_mk
+      bg_color: "${color_bg}"
+      widgets:
+        - label: { text: "Markýza", align: TOP_MID, y: 10, text_font: font_md, text_color: "${color_text}" }
+        - button:
+            align: TOP_LEFT
+            x: 6
+            y: 4
+            width: 80
+            height: 32
+            on_short_click:
+              - lvgl.page.show: page_blinds
+            widgets:
+              - label: { text: "< Zpět", align: CENTER, text_font: font_sm }
+        - button:
+            x: 8
+            y: 78
+            width: 225
+            height: 64
+            on_short_click:
+              - homeassistant.action: { action: cover.open_cover, data: { entity_id: cover.blind_actuator_4gang_mdrc_d_markyza } }
+            widgets:
+              - label: { text: "Vytáhnout", align: CENTER, text_font: font_md }
+        - button:
+            x: 241
+            y: 78
+            width: 225
+            height: 64
+            on_short_click:
+              - homeassistant.action: { action: cover.close_cover, data: { entity_id: cover.blind_actuator_4gang_mdrc_d_markyza } }
+            widgets:
+              - label: { text: "Zatáhnout", align: CENTER, text_font: font_md }
 
