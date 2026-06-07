@@ -4,3 +4,5 @@
 acond_config.sh
 __pycache__/
 .mcp.json
+_dahua_review/
+_dahua_tools/
