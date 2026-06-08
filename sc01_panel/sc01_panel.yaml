@@ -205,6 +205,32 @@ font:
 # SCRIPTY
 # =============================================================================
 globals:
+  - id: gm_real
+    type: "float[58]"
+    restore_value: no
+  - id: gm_model
+    type: "float[58]"
+    restore_value: no
+  - id: gm_cnt
+    type: int
+    restore_value: no
+    initial_value: '0'
+  - id: gm_lr
+    type: float
+    restore_value: no
+    initial_value: 'NAN'
+  - id: gm_lm
+    type: float
+    restore_value: no
+    initial_value: 'NAN'
+  - id: gm_vmin
+    type: float
+    restore_value: no
+    initial_value: '0'
+  - id: gm_vmax
+    type: float
+    restore_value: no
+    initial_value: '0'
   - id: wtilt_ob
     type: int
     restore_value: false
@@ -279,6 +305,36 @@ globals:
     initial_value: '"switch"'
 
 script:
+  - id: meteo_redraw
+    then:
+      - lvgl.canvas.fill: { id: meteo_graph, color: 0x161b22 }
+      - lambda: |-
+          lv_obj_t* cv = id(meteo_graph);
+          const int W=468, H=80, x0=4, y0=6, pw=W-8, ph=H-16;
+          int total=id(gm_cnt);
+          int n = total < 58 ? total : 58;
+          if (n < 1) return;
+          float mn=1e9f, mx=-1e9f;
+          for (int k=0;k<n;k++){ int idx=(total-n+k+580)%58; float a=id(gm_real)[idx], b=id(gm_model)[idx];
+            if(!isnan(a)){ if(a<mn)mn=a; if(a>mx)mx=a; } if(!isnan(b)){ if(b<mn)mn=b; if(b>mx)mx=b; } }
+          if (mx<=mn) mx=mn+1.0f;
+          id(gm_vmin)=mn; id(gm_vmax)=mx;
+          auto sx=[&](int k){ return x0 + (n<=1?0:(int)((float)k/(n-1)*pw)); };
+          auto sy=[&](float v){ return y0 + ph - (int)((v-mn)/(mx-mn)*ph); };
+          auto drawser=[&](float* arr, lv_color_t col){
+            int px=-1, py=-1;
+            for (int k=0;k<n;k++){ int idx=(total-n+k+580)%58; float v=arr[idx];
+              if (isnan(v)){ px=-1; continue; }
+              int x=sx(k), y=sy(v);
+              if (px>=0){ int dx=abs(x-px), dy=abs(y-py), st=dx>dy?dx:dy; if(st<1)st=1;
+                for(int s=0;s<=st;s++){ int lx=px+(x-px)*s/st, ly=py+(y-py)*s/st; lv_canvas_set_px(cv,lx,ly,col,LV_OPA_COVER); } }
+              else { lv_canvas_set_px(cv,x,y,col,LV_OPA_COVER); }
+              px=x; py=y; }
+          };
+          drawser(id(gm_model), lv_color_hex(0x707a86));
+          drawser(id(gm_real), lv_color_hex(0x4FC3F7));
+      - lvgl.label.update: { id: m_gmax, text: !lambda 'return str_sprintf("%.0f°", id(gm_vmax));' }
+      - lvgl.label.update: { id: m_gmin, text: !lambda 'return str_sprintf("%.0f°", id(gm_vmin));' }
   - id: timer_run
     mode: parallel
     max_runs: 10
@@ -563,6 +619,7 @@ sensor:
     entity_id: sensor.misol_teplota
     on_value:
       - lvgl.label.update: { id: m_venku, text: !lambda 'return str_sprintf("%.1f°", x);' }
+      - lambda: 'id(gm_lr) = x;'
   - platform: homeassistant
     id: ha_vnitr
     entity_id: sensor.acond_teplota_v_mistnosti
@@ -615,6 +672,7 @@ sensor:
     entity_id: sensor.owm_teplota
     on_value:
       - lvgl.label.update: { id: m_owm, text: !lambda 'return str_sprintf("model %.1f°", x);' }
+      - lambda: 'id(gm_lm) = x;'
   - platform: homeassistant
     id: ha_fc_max
     entity_id: sensor.dnesni_predpoved_max
@@ -1347,15 +1405,16 @@ lvgl:
         - label: { id: m_owm, text: "model --°", x: 10, y: 102, text_font: font_sm, text_color: "${color_muted}" }
         - label: { id: m_fcmax, text: "předp. max --°", x: 170, y: 102, text_font: font_sm, text_color: "${color_muted}" }
         - label: { id: m_vitr, text: "Vítr -- m/s", x: 330, y: 102, text_font: font_sm, text_color: "${color_text}" }
-        - obj:
-            id: meteo_graph_box
+        - canvas:
+            id: meteo_graph
             x: 6
-            y: 126
+            y: 124
             width: 468
-            height: 92
-            styles: card
-            widgets:
-              - label: { text: "Graf: reálná vs model — připravuji", align: CENTER, text_font: font_sm, text_color: "${color_muted}" }
+            height: 80
+        - label: { id: m_gmax, text: "", x: 10, y: 122, text_font: font_sm, text_color: "${color_muted}" }
+        - label: { id: m_gmin, text: "", x: 10, y: 188, text_font: font_sm, text_color: "${color_muted}" }
+        - label: { text: "realná", x: 372, y: 122, text_font: font_sm, text_color: "${c_meteo}" }
+        - label: { text: "model", x: 428, y: 122, text_font: font_sm, text_color: "${color_muted}" }
         - obj:
             x: 6
             y: 224
