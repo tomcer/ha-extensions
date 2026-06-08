@@ -82,3 +82,61 @@ template:
              and is_state('binary_sensor.acond_hdo_blokace','off')
              and states('sensor.bazen_tc_bazen_operating_state') != 'defrost'
              and not is_state('binary_sensor.bazen_tc_bazen_fault','on') }}
+
+automation:
+  - id: bazen_rizeni
+    alias: "Bazén - řízení filtrace + TČ"
+    mode: single
+    trigger:
+      - platform: time_pattern
+        minutes: "/5"
+      - platform: state
+        entity_id:
+          - binary_sensor.bazen_chce_topit
+          - input_boolean.bazen_auto
+    condition:
+      - condition: state
+        entity_id: input_boolean.bazen_auto
+        state: "on"
+    variables:
+      filt_h: "{{ states('sensor.bazen_filtrace_dnes')|float(0) }}"
+      min_h: "{{ states('input_number.bazen_filtrace_min_hodiny')|float(6) }}"
+      cil_h: "{{ states('input_number.bazen_filtrace_cil_hodiny')|float(8) }}"
+      nt: "{{ is_state('binary_sensor.acond_hdo_blokace','off') }}"
+      pozde: "{{ now().hour >= 18 }}"
+      chce_topit: "{{ is_state('binary_sensor.bazen_chce_topit','on') }}"
+      hygiena: "{{ filt_h < min_h and (pozde or nt) }}"
+      topup: "{{ filt_h < cil_h and nt }}"
+      desired_filter: "{{ chce_topit or hygiena or topup }}"
+      filt_on: "{{ is_state('switch.sonoff_1000bf010d','on') }}"
+      filt_stable: "{{ (now() - states.switch.sonoff_1000bf010d.last_changed).total_seconds() > 1800 }}"
+      heat_on: "{{ is_state('climate.bazen_tc_bazen_heat_pump','heat') }}"
+    action:
+      # --- filtrace ---
+      - choose:
+          - conditions: "{{ desired_filter and not filt_on }}"
+            sequence:
+              - service: switch.turn_on
+                target: { entity_id: switch.sonoff_1000bf010d }
+          - conditions: "{{ not desired_filter and filt_on and filt_stable }}"
+            sequence:
+              - service: climate.set_hvac_mode
+                target: { entity_id: climate.bazen_tc_bazen_heat_pump }
+                data: { hvac_mode: "off" }
+              - service: switch.turn_off
+                target: { entity_id: switch.sonoff_1000bf010d }
+      # --- topení (jen za běhu filtrace) ---
+      - choose:
+          - conditions: "{{ chce_topit and filt_on and not heat_on }}"
+            sequence:
+              - service: climate.set_temperature
+                target: { entity_id: climate.bazen_tc_bazen_heat_pump }
+                data: { temperature: "{{ states('input_number.bazen_cil_teplota')|float(25) }}" }
+              - service: climate.set_hvac_mode
+                target: { entity_id: climate.bazen_tc_bazen_heat_pump }
+                data: { hvac_mode: "heat" }
+          - conditions: "{{ not chce_topit and heat_on }}"
+            sequence:
+              - service: climate.set_hvac_mode
+                target: { entity_id: climate.bazen_tc_bazen_heat_pump }
+                data: { hvac_mode: "off" }
