@@ -399,6 +399,16 @@ script:
 # =============================================================================
 # HA SENSORY → LVGL
 # =============================================================================
+interval:
+  - interval: 120s
+    then:
+      - lambda: |-
+          int i = id(gm_cnt) % 58;
+          id(gm_real)[i] = id(gm_lr);
+          id(gm_model)[i] = id(gm_lm);
+          id(gm_cnt) += 1;
+      - script.execute: meteo_redraw
+
 sensor:
   - platform: homeassistant
     id: wpos_mk
