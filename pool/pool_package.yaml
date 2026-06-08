@@ -1,0 +1,5 @@
+# =============================================================================
+# Bazén — filtrace + TČ optimalizace (HA package)
+# Deploy: ./pool/deploy.sh  → /config/packages/pool.yaml
+# Spec: docs/superpowers/specs/2026-06-08-bazen-filtrace-tc-optimalizace-design.md
+# =============================================================================

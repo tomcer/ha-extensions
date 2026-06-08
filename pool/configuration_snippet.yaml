@@ -1,0 +1,11 @@
+# =============================================================================
+# Bazén - jednorázová úprava /config/configuration.yaml
+# =============================================================================
+# Přidej NA ZAČÁTEK configuration.yaml (pokud blok homeassistant: ještě není):
+#
+# homeassistant:
+#   packages: !include_dir_named packages/
+#
+# Poté stačí kopírovat pool_package.yaml do /config/packages/pool.yaml
+# (vše ostatní – helpery, template, history_stats, automatizace – je v packagi).
+# =============================================================================
