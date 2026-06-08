@@ -610,6 +610,31 @@ sensor:
     entity_id: sensor.acond_teplota_v_mistnosti_pozadovana
     on_value:
       - lvgl.label.update: { id: tc_mistnost_poz, text: !lambda 'return str_sprintf("/ %.1f°", x);' }
+  - platform: homeassistant
+    id: ha_owm_temp
+    entity_id: sensor.owm_teplota
+    on_value:
+      - lvgl.label.update: { id: m_owm, text: !lambda 'return str_sprintf("model %.1f°", x);' }
+  - platform: homeassistant
+    id: ha_fc_max
+    entity_id: sensor.dnesni_predpoved_max
+    on_value:
+      - lvgl.label.update: { id: m_fcmax, text: !lambda 'return str_sprintf("předp. max %.0f°", x);' }
+  - platform: homeassistant
+    id: ha_rain_start
+    entity_id: sensor.owm_zacatek_deste_za
+    on_value:
+      - lvgl.label.update:
+          id: m_rainstart
+          text: !lambda |-
+            int m = (int) x;
+            if (m < 0) return std::string("bez deště do 1h");
+            return str_sprintf("déšť za %d min", m);
+  - platform: homeassistant
+    id: ha_rain_int
+    entity_id: sensor.misol_intenzita_deste
+    on_value:
+      - lvgl.label.update: { id: m_rainint, text: !lambda 'return str_sprintf("intenzita %.1f mm/h", x);' }
 
 
 
@@ -619,6 +644,11 @@ text_sensor:
     entity_id: sensor.owm_predpoved_deste_popis
     on_value:
       - lvgl.label.update: { id: m_dest, text: !lambda 'return x;' }
+  - platform: homeassistant
+    id: ha_condition
+    entity_id: sensor.owm_pocasi
+    on_value:
+      - lvgl.label.update: { id: m_cond, text: !lambda 'return x;' }
   - platform: homeassistant
     id: ha_tc_rezim
     entity_id: sensor.acond_rezim_tc_raw
@@ -1229,7 +1259,7 @@ lvgl:
             width: 90
             height: 38
             on_short_click:
-              - homeassistant.action: { action: script.shade_cover, data: { cv: "cover.zaluzije_jih", tl: "70" } }
+              - homeassistant.action: { action: scene.turn_on, data: { entity_id: scene.zastineni_jih } }
             widgets:
               - label: { text: "Stín J", clickable: false, align: CENTER, text_font: font_sm }
         - button:
@@ -1238,7 +1268,7 @@ lvgl:
             width: 90
             height: 38
             on_short_click:
-              - homeassistant.action: { action: script.shade_cover, data: { cv: "cover.zaluzije_zapad", tl: "70" } }
+              - homeassistant.action: { action: scene.turn_on, data: { entity_id: scene.zastineni_zapad } }
             widgets:
               - label: { text: "Stín Z", clickable: false, align: CENTER, text_font: font_sm }
         - button:
@@ -1247,7 +1277,7 @@ lvgl:
             width: 90
             height: 38
             on_short_click:
-              - homeassistant.action: { action: script.shade_cover, data: { cv: "cover.senzor_ovladac_zaluzie_1_1_nasobny_zaluzie_pracovna", tl: "70" } }
+              - homeassistant.action: { action: scene.turn_on, data: { entity_id: scene.pracovna_pracovna_zastineni } }
             widgets:
               - label: { text: "Stín prac", clickable: false, align: CENTER, text_font: font_sm }
         - button:
@@ -1277,61 +1307,66 @@ lvgl:
       bg_color: "${color_bg}"
       widgets:
         - label: { text: "Meteo", x: 8, y: 6, text_font: font_md, text_color: "${color_text}" }
-        # 4 mini-karty
+        - label: { id: m_cond, text: "--", align: TOP_RIGHT, x: -8, y: 8, text_font: font_sm, text_color: "${c_meteo}" }
         - obj:
             x: 6
-            y: 36
-            width: 113
-            height: 70
+            y: 32
+            width: 114
+            height: 64
             styles: card
             widgets:
-              - label: { text: "Venku", x: 2, y: 0, text_font: font_sm, text_color: "${color_muted}" }
-              - label: { id: m_venku, text: "--°", x: 2, y: 20, text_font: font_xl, text_color: "${color_text}" }
+              - label: { text: "Venku", x: 4, y: 0, text_font: font_sm, text_color: "${color_muted}" }
+              - label: { id: m_venku, text: "--°", x: 4, y: 20, text_font: font_xl, text_color: "${color_text}" }
         - obj:
-            x: 123
-            y: 36
-            width: 113
-            height: 70
+            x: 124
+            y: 32
+            width: 114
+            height: 64
             styles: card
             widgets:
-              - label: { text: "Uvnitř", x: 2, y: 0, text_font: font_sm, text_color: "${color_muted}" }
-              - label: { id: m_vnitr, text: "--°", x: 2, y: 20, text_font: font_xl, text_color: "${c_tc}" }
+              - label: { text: "Uvnitř", x: 4, y: 0, text_font: font_sm, text_color: "${color_muted}" }
+              - label: { id: m_vnitr, text: "--°", x: 4, y: 20, text_font: font_xl, text_color: "${c_tc}" }
         - obj:
-            x: 240
-            y: 36
-            width: 113
-            height: 70
+            x: 242
+            y: 32
+            width: 110
+            height: 64
             styles: card
             widgets:
-              - label: { text: "Vlhkost", x: 2, y: 0, text_font: font_sm, text_color: "${color_muted}" }
-              - label: { id: m_vlhkost, text: "--%", x: 2, y: 20, text_font: font_lg, text_color: "${color_text}" }
+              - label: { text: "Vlhkost", x: 4, y: 0, text_font: font_sm, text_color: "${color_muted}" }
+              - label: { id: m_vlhkost, text: "--%", x: 4, y: 22, text_font: font_lg, text_color: "${color_text}" }
         - obj:
-            x: 357
-            y: 36
-            width: 117
-            height: 70
+            x: 356
+            y: 32
+            width: 118
+            height: 64
             styles: card
             widgets:
-              - label: { text: "Tlak hPa", x: 2, y: 0, text_font: font_sm, text_color: "${color_muted}" }
-              - label: { id: m_tlak, text: "---", x: 2, y: 20, text_font: font_lg, text_color: "${color_text}" }
-        # spodní řada vítr + déšť
+              - label: { text: "Tlak hPa", x: 4, y: 0, text_font: font_sm, text_color: "${color_muted}" }
+              - label: { id: m_tlak, text: "---", x: 4, y: 22, text_font: font_lg, text_color: "${color_text}" }
+        - label: { id: m_owm, text: "model --°", x: 10, y: 102, text_font: font_sm, text_color: "${color_muted}" }
+        - label: { id: m_fcmax, text: "předp. max --°", x: 170, y: 102, text_font: font_sm, text_color: "${color_muted}" }
+        - label: { id: m_vitr, text: "Vítr -- m/s", x: 330, y: 102, text_font: font_sm, text_color: "${color_text}" }
+        - obj:
+            id: meteo_graph_box
+            x: 6
+            y: 126
+            width: 468
+            height: 92
+            styles: card
+            widgets:
+              - label: { text: "Graf: reálná vs model — připravuji", align: CENTER, text_font: font_sm, text_color: "${color_muted}" }
         - obj:
             x: 6
-            y: 240
-            width: 230
-            height: 44
+            y: 224
+            width: 468
+            height: 48
             styles: card
             widgets:
-              - label: { id: m_vitr, text: "Vítr -- m/s", align: LEFT_MID, x: 4, text_font: font_sm, text_color: "${color_text}" }
-        - obj:
-            x: 244
-            y: 240
-            width: 230
-            height: 44
-            styles: card
-            widgets:
-              - label: { id: m_dest, text: "déšť --", align: LEFT_MID, x: 4, text_font: font_sm, text_color: "${c_meteo}" }
-        - label: { text: "(graf vývoje teploty - v2)", x: 8, y: 130, text_font: font_sm, text_color: "${color_muted}" }
+              - label: { text: "Déšť", x: 6, y: 2, text_font: font_sm, text_color: "${color_muted}" }
+              - label: { id: m_dest, text: "--", x: 6, y: 22, text_font: font_sm, text_color: "${c_meteo}" }
+              - label: { id: m_rainstart, text: "--", x: 250, y: 2, text_font: font_sm, text_color: "${color_text}" }
+              - label: { id: m_rainint, text: "--", x: 250, y: 22, text_font: font_sm, text_color: "${color_muted}" }
         - button:
             align: BOTTOM_LEFT
             x: 4
@@ -1341,7 +1376,7 @@ lvgl:
             on_short_click:
               - lvgl.page.show: page_blinds
             widgets:
-              - label: { text: "<", align: CENTER, text_font: font_md }
+              - label: { text: "<", clickable: false, align: CENTER, text_font: font_md }
         - label: { text: "3/4", align: BOTTOM_MID, y: -8, text_color: "${color_muted}", text_font: font_sm }
         - button:
             align: BOTTOM_RIGHT
@@ -1352,7 +1387,7 @@ lvgl:
             on_short_click:
               - lvgl.page.show: page_tc
             widgets:
-              - label: { text: ">", align: CENTER, text_font: font_md }
+              - label: { text: ">", clickable: false, align: CENTER, text_font: font_md }
 
     # ---------- STRÁNKA 4: TČ ----------
     - id: page_tc
@@ -2113,7 +2148,7 @@ lvgl:
             width: 198
             height: 54
             on_short_click:
-              - homeassistant.action: { action: script.shade_cover, data: { cv: "cover.senzor_ovladac_zaluzie_1_1_nasobny_zaluzie_pracovna", tl: "70" } }
+              - homeassistant.action: { action: scene.turn_on, data: { entity_id: scene.pracovna_pracovna_zastineni } }
             widgets:
               - label: { text: "Sklon stínění (70)", clickable: false, align: CENTER, text_font: font_sm }
         - button:
