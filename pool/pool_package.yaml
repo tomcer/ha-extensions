@@ -52,3 +52,33 @@ sensor:
     type: time
     start: "{{ today_at('00:00') }}"
     end: "{{ now() }}"
+
+template:
+  - binary_sensor:
+      - name: "Bazén COP OK"
+        unique_id: bazen_cop_ok
+        icon: mdi:heat-pump
+        state: >
+          {{ states('sensor.misol_teplota')|float(-99)
+             >= states('sensor.bazen_teplota_vody')|float(99)
+                + states('input_number.bazen_cop_delta_venek')|float(2) }}
+
+      - name: "Bazén teplé okno"
+        unique_id: bazen_teple_okno
+        icon: mdi:weather-sunny
+        state: >
+          {{ states('sensor.misol_teplota')|float(-99)
+             >= states('sensor.dnesni_predpoved_max')|float(99) - 3 }}
+
+      - name: "Bazén chce topit"
+        unique_id: bazen_chce_topit
+        icon: mdi:fire
+        state: >
+          {{ is_state('input_boolean.bazen_auto','on')
+             and states('sensor.bazen_teplota_vody')|float(99)
+                 < states('input_number.bazen_cil_teplota')|float(25) - 0.5
+             and is_state('binary_sensor.bazen_cop_ok','on')
+             and is_state('binary_sensor.bazen_teple_okno','on')
+             and is_state('binary_sensor.acond_hdo_blokace','off')
+             and states('sensor.bazen_tc_bazen_operating_state') != 'defrost'
+             and not is_state('binary_sensor.bazen_tc_bazen_fault','on') }}
