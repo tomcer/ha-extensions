@@ -1032,7 +1032,7 @@ lvgl:
               - homeassistant.action: { action: light.turn_on, data: { entity_id: light.bled_podhled, brightness_pct: "15" } }
             widgets:
               - label: { text: "Podhled noční", align: CENTER, text_font: font_sm }
-        - label: { text: "1/4", align: BOTTOM_MID, y: -4, text_color: "${color_muted}", text_font: font_sm }
+        - label: { text: "1/5", align: BOTTOM_MID, y: -4, text_color: "${color_muted}", text_font: font_sm }
         - button:
             align: BOTTOM_LEFT
             x: 4
@@ -1484,7 +1484,7 @@ lvgl:
               - lvgl.page.show: page_lights
             widgets:
               - label: { text: "<", clickable: false, align: CENTER, text_font: font_md }
-        - label: { text: "2/4", align: BOTTOM_MID, y: -6, text_color: "${color_muted}", text_font: font_sm }
+        - label: { text: "2/5", align: BOTTOM_MID, y: -6, text_color: "${color_muted}", text_font: font_sm }
         - button:
             align: BOTTOM_RIGHT
             x: -4
@@ -1572,7 +1572,7 @@ lvgl:
               - lvgl.page.show: page_blinds
             widgets:
               - label: { text: "<", clickable: false, align: CENTER, text_font: font_md }
-        - label: { text: "3/4", align: BOTTOM_MID, y: -8, text_color: "${color_muted}", text_font: font_sm }
+        - label: { text: "3/5", align: BOTTOM_MID, y: -8, text_color: "${color_muted}", text_font: font_sm }
         - button:
             align: BOTTOM_RIGHT
             x: -4
