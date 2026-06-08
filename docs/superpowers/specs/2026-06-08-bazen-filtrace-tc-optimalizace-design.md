@@ -30,7 +30,7 @@
 | Venkovní teplota (COP driver) | `sensor.misol_teplota` | spolehlivá venkovní reference |
 | Předpověď (teplá okna) | `sensor.dnesni_predpoved_max`, `number.predpoved_*_virtual_temperature` | OWM |
 | Tarif HDO | `binary_sensor.acond_hdo_blokace` | on = VT |
-| TČ (po integraci) | `climate.bazen_tc` + cfgroup senzory (inlet/outlet/ambient/coil/exhaust, mode, defrost binary, příkon) | HACS Afraskai/cfgroup |
+| TČ (po integraci) | `climate.bazen_tc_bazen_heat_pump` + cfgroup senzory `sensor.bazen_tc_bazen_*` (inlet/outlet/ambient/coil/exhaust, operating_mode, operating_state, cloud_status), `switch.bazen_tc_bazen_power`, `binary_sensor.bazen_tc_bazen_fault` | HACS Afraskai/cfgroup; **online jen když běží filtrace** (sdílený okruh) |
 
 ---
 

@@ -44,7 +44,7 @@ hastate() { curl -s -H "Authorization: Bearer $HATOKEN" "http://homeassistant.lo
 
 ## Fáze F1 — Předpoklady (akce uživatele + ověření)
 
-> Tyto dva tasky vyžadují proklik v HA/HACS UI (nelze ze scriptu). Worker uživatele navede a poté **ověří** výsledek přes REST. Bez F1 nelze F2 plně validovat (chybí `climate.bazen_tc`).
+> Tyto dva tasky vyžadují proklik v HA/HACS UI (nelze ze scriptu). Worker uživatele navede a poté **ověří** výsledek přes REST. Bez F1 nelze F2 plně validovat (chybí `climate.bazen_tc_bazen_heat_pump`).
 
 ### Task 1: Přiřadit + přejmenovat ZB sondu teploty vody
 
@@ -79,17 +79,17 @@ Sdělit uživateli:
 1. HACS → ⋮ → Custom repositories → URL `https://github.com/Afraskai/cfgroup`, typ **Integration** → Add.
 2. HACS → vyhledat „CF Group" / „cfgroup" → Download → restart HA.
 3. Settings → Devices & Services → Add Integration → „CF Group / AquaTemp" → zadat **přihlášení z AquaTemp mobilní app** (email/heslo) → vybrat zařízení (CF Mini).
-4. Přejmenovat hlavní climate **Entity ID** na `climate.bazen_tc`.
+4. Přejmenovat hlavní climate **Entity ID** na `climate.bazen_tc_bazen_heat_pump`.
 
 - [ ] **Step 2: Ověřit climate entitu + senzory**
 
 Run:
 ```bash
-hastate climate.bazen_tc
+hastate climate.bazen_tc_bazen_heat_pump
 curl -s -H "Authorization: Bearer $HATOKEN" "http://homeassistant.local:8123/api/states" \
  | python3 -c 'import sys,json,re;[print(s["entity_id"],"=",s["state"]) for s in json.load(sys.stdin) if re.search("cfgroup|aquatemp|bazen_tc|cf_mini",s["entity_id"],re.I)]'
 ```
-Expected: `climate.bazen_tc` existuje (stav `heat`/`off`/`idle`); vypíše se sada senzorů (inlet/outlet/ambient/mode/defrost). Pozn. zaznamenat reálná entity_id senzorů (inlet teplota TČ) do README v Tasku 11.
+Expected: `climate.bazen_tc_bazen_heat_pump` existuje (stav `heat`/`off`/`idle`); vypíše se sada senzorů (inlet/outlet/ambient/mode/defrost). Pozn. zaznamenat reálná entity_id senzorů (inlet teplota TČ) do README v Tasku 11.
 
 - [ ] **Step 3: Commit** — žádný. F1 hotová.
 
@@ -323,7 +323,9 @@ template:
                  < states('input_number.bazen_cil_teplota')|float(25) - 0.5
              and is_state('binary_sensor.bazen_cop_ok','on')
              and is_state('binary_sensor.bazen_teple_okno','on')
-             and is_state('binary_sensor.acond_hdo_blokace','off') }}
+             and is_state('binary_sensor.acond_hdo_blokace','off')
+             and states('sensor.bazen_tc_bazen_operating_state') != 'defrost'
+             and not is_state('binary_sensor.bazen_tc_bazen_fault','on') }}
 ```
 
 - [ ] **Step 2: Deploy + config check**
@@ -391,7 +393,7 @@ automation:
       desired_filter: "{{ chce_topit or hygiena or topup }}"
       filt_on: "{{ is_state('switch.sonoff_1000bf010d','on') }}"
       filt_stable: "{{ (now() - states.switch.sonoff_1000bf010d.last_changed).total_seconds() > 1800 }}"
-      heat_on: "{{ is_state('climate.bazen_tc','heat') }}"
+      heat_on: "{{ is_state('climate.bazen_tc_bazen_heat_pump','heat') }}"
     action:
       # --- filtrace ---
       - choose:
@@ -402,7 +404,7 @@ automation:
           - conditions: "{{ not desired_filter and filt_on and filt_stable }}"
             sequence:
               - service: climate.set_hvac_mode
-                target: { entity_id: climate.bazen_tc }
+                target: { entity_id: climate.bazen_tc_bazen_heat_pump }
                 data: { hvac_mode: "off" }
               - service: switch.turn_off
                 target: { entity_id: switch.sonoff_1000bf010d }
@@ -411,15 +413,15 @@ automation:
           - conditions: "{{ chce_topit and filt_on and not heat_on }}"
             sequence:
               - service: climate.set_temperature
-                target: { entity_id: climate.bazen_tc }
+                target: { entity_id: climate.bazen_tc_bazen_heat_pump }
                 data: { temperature: "{{ states('input_number.bazen_cil_teplota')|float(25) }}" }
               - service: climate.set_hvac_mode
-                target: { entity_id: climate.bazen_tc }
+                target: { entity_id: climate.bazen_tc_bazen_heat_pump }
                 data: { hvac_mode: "heat" }
           - conditions: "{{ not chce_topit and heat_on }}"
             sequence:
               - service: climate.set_hvac_mode
-                target: { entity_id: climate.bazen_tc }
+                target: { entity_id: climate.bazen_tc_bazen_heat_pump }
                 data: { hvac_mode: "off" }
 ```
 
@@ -527,7 +529,7 @@ minima filtrace. TČ topí jen za běhu filtrace (sdílený okruh).
 |---|---|
 | Filtrace | `switch.sonoff_1000bf010d` |
 | Teplota vody | `sensor.bazen_teplota_vody` (SONOFF IP65 sonda) |
-| TČ | `climate.bazen_tc` (+ cfgroup senzory inlet/outlet/ambient/defrost) |
+| TČ | `climate.bazen_tc_bazen_heat_pump` (+ cfgroup senzory inlet/outlet/ambient/defrost) |
 | Venku (COP) | `sensor.misol_teplota` |
 | Forecast max | `sensor.dnesni_predpoved_max` |
 | Tarif HDO | `binary_sensor.acond_hdo_blokace` (on = vysoký) |
@@ -571,10 +573,10 @@ Run:
 curl -s -H "Authorization: Bearer $HATOKEN" -X POST "http://homeassistant.local:8123/api/services/input_boolean/turn_on" -H 'Content-Type: application/json' -d '{"entity_id":"input_boolean.bazen_auto"}'
 curl -s -H "Authorization: Bearer $HATOKEN" -X POST "http://homeassistant.local:8123/api/services/automation/trigger" -H 'Content-Type: application/json' -d '{"entity_id":"automation.bazen_rizeni"}'
 sleep 5
-for e in binary_sensor.bazen_chce_topit sensor.bazen_filtrace_dnes switch.sonoff_1000bf010d climate.bazen_tc; do hastate $e; done
+for e in binary_sensor.bazen_chce_topit sensor.bazen_filtrace_dnes switch.sonoff_1000bf010d climate.bazen_tc_bazen_heat_pump; do hastate $e; done
 ```
 Expected: stav odpovídá logice — ověřit ručně proti aktuálním podmínkám:
-- Pokud voda < 24,5 ∧ venku ≥ voda+2 ∧ jsme v teplém okně ∧ NT → `chce_topit=on`, filtrace `on`, `climate.bazen_tc=heat`.
+- Pokud voda < 24,5 ∧ venku ≥ voda+2 ∧ jsme v teplém okně ∧ NT → `chce_topit=on`, filtrace `on`, `climate.bazen_tc_bazen_heat_pump=heat`.
 - Pokud `filtrace_dnes < 6` ∧ (NT/po 18:00) → filtrace `on` i bez topení.
 - Jinak (vše splněno, voda na cíli) → filtrace se po 30 min vypne, TČ `off`.
 
@@ -607,7 +609,7 @@ Prostudovat strukturu jedné karty na meteo stránce (label + value + jednotka) 
 
 Přidat novou stránku do `pages:` se 6 dlaždicemi (rozvržení dle meteo karet — stejné `width/height/bg_color/font`):
 1. **Voda** — velká hodnota ← `sensor.bazen_teplota_vody` (°C) + malý cíl ← `input_number.bazen_cil_teplota`.
-2. **TČ** — stav ← `climate.bazen_tc` (Heat/Off/Defrost) + příkon (cfgroup power senzor, entity_id z Tasku 2).
+2. **TČ** — stav ← `climate.bazen_tc_bazen_heat_pump` (Heat/Off/Defrost) + příkon (cfgroup power senzor, entity_id z Tasku 2).
 3. **Venku** — ← `sensor.misol_teplota` + ikona COP ← `binary_sensor.bazen_cop_ok`.
 4. **Filtrace** — stav ← `switch.sonoff_1000bf010d` + „X / Y h" ← `sensor.bazen_filtrace_dnes` / `input_number.bazen_filtrace_cil_hodiny`.
 5. **Tarif** — NT/VT ← `binary_sensor.acond_hdo_blokace` (on=VT, červená).
@@ -668,6 +670,104 @@ git commit -m "pool: document actual cfgroup entity ids"
 
 ---
 
+### Task 12: Lovelace dashboard do HA (telefon/web)
+
+**Files:**
+- Create: `pool/dashboard_bazen.yaml`
+
+> Vzor: `acond/dashboard_acond.yaml`, `misol/dashboard_meteo.yaml` (raw Lovelace YAML k vložení přes UI → Edit Dashboard → Raw configuration editor, nebo jako nová view).
+
+- [ ] **Step 1: Vytvořit `pool/dashboard_bazen.yaml`**
+
+```yaml
+# =============================================================================
+# Bazén - Lovelace view (vlož přes UI: Dashboard → Edit → Raw config / nová view)
+# =============================================================================
+title: Bazén
+path: bazen
+icon: mdi:pool
+cards:
+  - type: thermostat
+    entity: climate.bazen_tc_bazen_heat_pump
+    name: Tepelné čerpadlo
+
+  - type: glance
+    title: Stav
+    columns: 3
+    entities:
+      - entity: sensor.bazen_teplota_vody
+        name: Voda
+      - entity: sensor.bazen_tc_bazen_ambient_temperature
+        name: Venku (TČ)
+      - entity: sensor.bazen_tc_bazen_inlet_temperature
+        name: Inlet
+      - entity: sensor.bazen_tc_bazen_operating_state
+        name: Režim TČ
+      - entity: sensor.bazen_tc_bazen_cloud_status
+        name: Cloud
+      - entity: binary_sensor.bazen_tc_bazen_fault
+        name: Porucha
+
+  - type: entities
+    title: Filtrace + tarif
+    entities:
+      - entity: switch.sonoff_1000bf010d
+        name: Filtrace
+      - entity: sensor.bazen_filtrace_dnes
+        name: Filtrace dnes (h)
+      - entity: input_number.bazen_filtrace_cil_hodiny
+        name: Denní cíl (h)
+      - entity: input_number.bazen_filtrace_min_hodiny
+        name: Minimum / hygiena (h)
+      - entity: binary_sensor.acond_hdo_blokace
+        name: Vysoký tarif (HDO)
+      - entity: binary_sensor.bazen_cop_ok
+        name: COP OK
+      - entity: binary_sensor.bazen_teple_okno
+        name: Teplé okno
+      - entity: binary_sensor.bazen_chce_topit
+        name: Chce topit
+
+  - type: entities
+    title: Řízení
+    entities:
+      - entity: input_boolean.bazen_auto
+        name: Automatika
+      - entity: input_number.bazen_cil_teplota
+        name: Cílová teplota vody
+      - entity: input_number.bazen_cop_delta_venek
+        name: COP delta (venku ≥ voda +)
+
+  - type: history-graph
+    title: Teplota vody + filtrace (24 h)
+    hours_to_show: 24
+    entities:
+      - entity: sensor.bazen_teplota_vody
+      - entity: sensor.bazen_tc_bazen_inlet_temperature
+      - entity: switch.sonoff_1000bf010d
+```
+
+- [ ] **Step 2: Ověřit YAML validitu**
+
+Run:
+```bash
+python3 -c "import yaml,sys; yaml.safe_load(open('pool/dashboard_bazen.yaml')); print('YAML OK')"
+```
+Expected: `YAML OK`.
+
+- [ ] **Step 3: Pokyn uživateli k importu**
+
+Sdělit: HA → Dashboard → Edit (⋮) → buď „Raw configuration editor" (vložit jako novou view do `views:`), nebo vytvořit novou dashboard a vložit. Ověřit, že karty renderují (climate, glance, entities, history-graph).
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add pool/dashboard_bazen.yaml
+git commit -m "pool: add Lovelace dashboard (thermostat, status, filtration, controls)"
+```
+
+---
+
 ## Self-Review (proti specu)
 
 - **§1 hardware / objemy** → zachyceno v README + komentářích (Task 8). ✓
@@ -675,11 +775,15 @@ git commit -m "pool: document actual cfgroup entity ids"
 - **§3.1 cfgroup integrace** → Task 2. ✓
 - **§3.2 helpery/template/history_stats/automatizace** → Tasky 4–7. ✓
 - **§3.3 panel** → Task 10. ✓
-- **§4 řídicí logika (3 priority + pojistky)** → Task 7 (hygiena/topení/dofiltrování, anti-short-cycle 30 min, hystereze 0,5 °C, defrost? viz níže). ✓ s výhradou:
-  - **Defrost gate** — spec §4 zmiňuje „nehřát při defrostu". V Tasku 7 není explicitní podmínka na cfgroup defrost binary (entity_id známé až po Tasku 2). **Doplněno jako Task 7 rozšíření při implementaci:** přidat `and is_state('binary_sensor.<cfgroup_defrost>','off')` do `chce_topit` (Task 6) jakmile je entity_id známé. Zaznamenat.
+- **§4 řídicí logika (3 priority + pojistky)** → Task 7 (hygiena/topení/dofiltrování, anti-short-cycle 30 min, hystereze 0,5 °C). Defrost gate vyřešen: `chce_topit` (Task 6) obsahuje `operating_state != 'defrost'` + `fault` off (reálná cfgroup ID ověřena live testem 2026-06-08). ✓
 - **§7 fáze F1/F2/F3** → mapováno na Tasky 1–2 / 3–9 / 10–11. ✓
 - **§8 verifikace** → pokryto kroky „ověř stav" + Task 9 (e2e) + Task 10 step 4. ✓
 - **Placeholder scan** → bez TBD; jediná odložená konkrétnost (cfgroup entity_id) má explicitní task (11) a discovery krok. ✓
-- **Type/název konzistence** → `sensor.bazen_filtrace_dnes` (history_stats name „Bazén filtrace dnes" → slug `bazen_filtrace_dnes`) použito konzistentně v Tasku 5/7/10. `climate.bazen_tc`, `sensor.bazen_teplota_vody` konzistentní. ✓
+- **Type/název konzistence** → `sensor.bazen_filtrace_dnes` (history_stats name „Bazén filtrace dnes" → slug `bazen_filtrace_dnes`) použito konzistentně v Tasku 5/7/10. `climate.bazen_tc_bazen_heat_pump`, `sensor.bazen_teplota_vody` konzistentní. ✓
 
-**Akční bod z review:** Po Tasku 2 (známé cfgroup defrost entity_id) přidat defrost podmínku do `binary_sensor.bazen_chce_topit` (Task 6) a re-deploy — drobné rozšíření, ne nový task.
+**Reálná cfgroup entity_id (ověřeno live testem 2026-06-08, TČ online ~80 s po zapnutí filtrace):**
+- `climate.bazen_tc_bazen_heat_pump` (hvac_modes off/heat, target step 0,5, max 40)
+- `switch.bazen_tc_bazen_power`
+- `sensor.bazen_tc_bazen_inlet_temperature` (voda do TČ), `..._outlet_temperature`, `..._ambient_temperature`, `..._coil_temperature`, `..._exhaust_temperature`
+- `sensor.bazen_tc_bazen_operating_state` (string: „heating"/„idle"/„defrost"), `..._operating_mode` (číslo), `..._target_temperature`, `..._cloud_status` (online/offline)
+- `binary_sensor.bazen_tc_bazen_fault`
