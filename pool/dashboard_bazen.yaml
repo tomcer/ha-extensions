@@ -1,0 +1,65 @@
+# =============================================================================
+# Bazén - Lovelace view (vlož přes UI: Dashboard → Edit → Raw config / nová view)
+# =============================================================================
+title: Bazén
+path: bazen
+icon: mdi:pool
+cards:
+  - type: thermostat
+    entity: climate.bazen_tc_bazen_heat_pump
+    name: Tepelné čerpadlo
+
+  - type: glance
+    title: Stav
+    columns: 3
+    entities:
+      - entity: sensor.bazen_teplota_vody
+        name: Voda
+      - entity: sensor.bazen_tc_bazen_ambient_temperature
+        name: Venku (TČ)
+      - entity: sensor.bazen_tc_bazen_inlet_temperature
+        name: Inlet
+      - entity: sensor.bazen_tc_bazen_operating_state
+        name: Režim TČ
+      - entity: sensor.bazen_tc_bazen_cloud_status
+        name: Cloud
+      - entity: binary_sensor.bazen_tc_bazen_fault
+        name: Porucha
+
+  - type: entities
+    title: Filtrace + tarif
+    entities:
+      - entity: switch.sonoff_1000bf010d
+        name: Filtrace
+      - entity: sensor.bazen_filtrace_dnes
+        name: Filtrace dnes (h)
+      - entity: input_number.bazen_filtrace_cil_hodiny
+        name: Denní cíl (h)
+      - entity: input_number.bazen_filtrace_min_hodiny
+        name: Minimum / hygiena (h)
+      - entity: binary_sensor.acond_hdo_blokace
+        name: Vysoký tarif (HDO)
+      - entity: binary_sensor.bazen_cop_ok
+        name: COP OK
+      - entity: binary_sensor.bazen_teple_okno
+        name: Teplé okno
+      - entity: binary_sensor.bazen_chce_topit
+        name: Chce topit
+
+  - type: entities
+    title: Řízení
+    entities:
+      - entity: input_boolean.bazen_auto
+        name: Automatika
+      - entity: input_number.bazen_cil_teplota
+        name: Cílová teplota vody
+      - entity: input_number.bazen_cop_delta_venek
+        name: COP delta (venku ≥ voda +)
+
+  - type: history-graph
+    title: Teplota vody + filtrace (24 h)
+    hours_to_show: 24
+    entities:
+      - entity: sensor.bazen_teplota_vody
+      - entity: sensor.bazen_tc_bazen_inlet_temperature
+      - entity: switch.sonoff_1000bf010d
