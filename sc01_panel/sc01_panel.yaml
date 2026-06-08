@@ -42,6 +42,16 @@ substitutions:
 esphome:
   name: ${device_name}
   friendly_name: ${friendly_name}
+  on_boot:
+    priority: -200
+    then:
+      - delay: 20s
+      - lambda: |-
+          int i = id(gm_cnt) % 58;
+          id(gm_real)[i] = id(gm_lr);
+          id(gm_model)[i] = id(gm_lm);
+          id(gm_cnt) += 1;
+      - script.execute: meteo_redraw
 
 esp32:
   board: esp32-s3-devkitc-1
