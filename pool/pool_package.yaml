@@ -54,6 +54,18 @@ sensor:
     end: "{{ now() }}"
 
 template:
+  - sensor:
+      - name: "Bazén TČ stav"
+        unique_id: bazen_tc_stav
+        icon: mdi:heat-pump
+        # Respektuje offline cloud (cfgroup neresetuje operating_state při výpadku → jinak visí staré „heating")
+        state: >
+          {% if not is_state('sensor.bazen_tc_bazen_cloud_status','online') %}Offline
+          {% elif is_state('switch.bazen_tc_bazen_power','off') or is_state('climate.bazen_tc_bazen_heat_pump','off') %}Vypnuto
+          {% elif is_state('sensor.bazen_tc_bazen_operating_state','defrost') %}Odmrazuje
+          {% elif is_state('sensor.bazen_tc_bazen_operating_state','heating') %}Topí
+          {% else %}Klid{% endif %}
+
   - binary_sensor:
       - name: "Bazén COP OK"
         unique_id: bazen_cop_ok

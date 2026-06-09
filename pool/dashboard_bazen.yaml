@@ -19,7 +19,7 @@ cards:
         name: Venku (TČ)
       - entity: sensor.bazen_tc_bazen_inlet_temperature
         name: Inlet
-      - entity: sensor.bazen_tc_bazen_operating_state
+      - entity: sensor.bazen_tc_stav
         name: Režim TČ
       - entity: sensor.bazen_tc_bazen_cloud_status
         name: Cloud
