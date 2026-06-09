@@ -769,35 +769,24 @@ text_sensor:
           id: tc_rezim
           text: !lambda 'return x=="0" ? std::string("Zimní") : std::string("Letní");'
   # ----- BAZÉN: stav TČ (operating_state: heating/idle/defrost) -----
+  # Repoint na počítaný stav (respektuje offline cloud → žádné zaseklé „Topí")
   - platform: homeassistant
     id: ha_pool_tc_state
-    entity_id: sensor.bazen_tc_bazen_operating_state
+    entity_id: sensor.bazen_tc_stav
     on_value:
-      - lvgl.label.update:
-          id: pl_tc_state
-          text: !lambda |-
-            if (x == "heating") return std::string("Topí");
-            if (x == "defrost") return std::string("Odmrazuje");
-            if (x == "idle")    return std::string("Klid");
-            return x;
+      - lvgl.label.update: { id: pl_tc_state, text: !lambda 'return x;' }
       - lvgl.label.update:
           id: pl_tc_state
           text_color: !lambda |-
-            if (x == "heating") return Color(0xFF7043);
-            if (x == "defrost") return Color(0x4FC3F7);
+            if (x == "Topí") return Color(0xFF7043);
+            if (x == "Odmrazuje") return Color(0x4FC3F7);
             return Color(0x8593A3);
-      - lvgl.label.update:
-          id: pl_tc_state2
-          text: !lambda |-
-            if (x == "heating") return std::string("Topí");
-            if (x == "defrost") return std::string("Odmraz.");
-            if (x == "idle")    return std::string("Klid");
-            return x;
+      - lvgl.label.update: { id: pl_tc_state2, text: !lambda 'return x;' }
       - lvgl.label.update:
           id: pl_tc_state2
           text_color: !lambda |-
-            if (x == "heating") return Color(0xFF7043);
-            if (x == "defrost") return Color(0x4FC3F7);
+            if (x == "Topí") return Color(0xFF7043);
+            if (x == "Odmrazuje") return Color(0x4FC3F7);
             return Color(0xECEFF1);
 
 # =============================================================================
@@ -897,7 +886,7 @@ binary_sensor:
     on_state:
       - lvgl.label.update:
           id: pl_auto_lbl
-          text: !lambda 'return x ? std::string("Automatika: ZAP") : std::string("Automatika: VYP");'
+          text: !lambda 'return x ? std::string("Auto: ZAP") : std::string("Auto: VYP");'
 
 # =============================================================================
 # LVGL UI - 4 stránky landscape 480×320
@@ -1694,66 +1683,67 @@ lvgl:
       widgets:
         - label: { text: "Bazén", x: 8, y: 6, text_font: font_md, text_color: "${color_text}" }
         - label: { id: pl_tc_state, text: "--", align: TOP_RIGHT, x: -8, y: 8, text_font: font_sm, text_color: "${color_muted}" }
-        # řádek 1: Voda / TČ / Venku
+        # řádek 1: Voda / TČ / Venku (vyšší dlaždice, hodnota se neklipuje)
         - obj:
             x: 6
             y: 32
             width: 153
-            height: 70
+            height: 76
             styles: card
             widgets:
-              - label: { text: "${mdi_pool}", x: 4, y: 0, text_font: font_icon, text_color: "${c_blind}" }
-              - label: { text: "Voda", x: 38, y: 4, text_font: font_sm, text_color: "${color_muted}" }
-              - label: { id: pl_voda, text: "--°", x: 4, y: 30, text_font: font_xl, text_color: "${color_text}" }
-              - label: { id: pl_cil, text: "cíl --°", align: BOTTOM_RIGHT, x: -4, y: -2, text_font: font_sm, text_color: "${color_muted}" }
+              - label: { text: "${mdi_pool}", x: 6, y: 4, text_font: font_icon, text_color: "${c_blind}" }
+              - label: { text: "Voda", x: 40, y: 8, text_font: font_sm, text_color: "${color_muted}" }
+              - label: { id: pl_cil, text: "cíl --°", align: TOP_RIGHT, x: -6, y: 8, text_font: font_sm, text_color: "${c_blind}" }
+              - label: { id: pl_voda, text: "--°", x: 6, y: 34, text_font: font_xl, text_color: "${color_text}" }
         - obj:
             x: 165
             y: 32
             width: 153
-            height: 70
+            height: 76
             styles: card
             widgets:
-              - label: { id: ic_pl_tc, text: "${mdi_heatpump}", x: 4, y: 0, text_font: font_icon, text_color: "${color_off}" }
-              - label: { text: "TČ", x: 38, y: 4, text_font: font_sm, text_color: "${color_muted}" }
-              - label: { id: pl_tc_state2, text: "", x: 4, y: 30, text_font: font_md, text_color: "${color_muted}" }
-              - label: { id: pl_cop, text: "COP --", align: BOTTOM_LEFT, x: 4, y: -2, text_font: font_sm, text_color: "${color_muted}" }
+              - label: { id: ic_pl_tc, text: "${mdi_heatpump}", x: 6, y: 4, text_font: font_icon, text_color: "${color_off}" }
+              - label: { text: "TČ", x: 40, y: 8, text_font: font_sm, text_color: "${color_muted}" }
+              - label: { id: pl_tc_state2, text: "--", x: 6, y: 36, text_font: font_md, text_color: "${color_muted}" }
+              - label: { id: pl_cop, text: "COP --", align: BOTTOM_RIGHT, x: -6, y: -6, text_font: font_sm, text_color: "${color_muted}" }
         - obj:
             x: 324
             y: 32
             width: 150
-            height: 70
+            height: 76
             styles: card
             widgets:
-              - label: { text: "${mdi_sun}", x: 4, y: 0, text_font: font_icon, text_color: "${c_meteo}" }
-              - label: { text: "Venku", x: 38, y: 4, text_font: font_sm, text_color: "${color_muted}" }
-              - label: { id: pl_venku, text: "--°", x: 4, y: 30, text_font: font_xl, text_color: "${color_text}" }
+              - label: { text: "${mdi_sun}", x: 6, y: 4, text_font: font_icon, text_color: "${c_meteo}" }
+              - label: { text: "Venku", x: 40, y: 8, text_font: font_sm, text_color: "${color_muted}" }
+              - label: { id: pl_venku, text: "--°", x: 6, y: 34, text_font: font_xl, text_color: "${color_text}" }
         # řádek 2: Filtrace / Tarif
         - obj:
             x: 6
-            y: 110
+            y: 114
             width: 312
-            height: 64
+            height: 60
             styles: card
             widgets:
-              - label: { id: ic_pl_filt, text: "${mdi_recycle}", x: 4, y: 2, text_font: font_icon, text_color: "${color_off}" }
-              - label: { text: "Filtrace", x: 40, y: 4, text_font: font_sm, text_color: "${color_muted}" }
-              - label: { id: pl_filt_state, text: "--", x: 40, y: 26, text_font: font_md, text_color: "${color_muted}" }
-              - label: { id: pl_filt_dnes, text: "--", x: 150, y: 24, text_font: font_lg, text_color: "${color_text}" }
-              - label: { id: pl_filt_cil, text: "/ -- h", x: 230, y: 32, text_font: font_sm, text_color: "${color_muted}" }
+              - label: { id: ic_pl_filt, text: "${mdi_recycle}", x: 6, y: 6, text_font: font_icon, text_color: "${color_off}" }
+              - label: { text: "Filtrace", x: 42, y: 6, text_font: font_sm, text_color: "${color_muted}" }
+              - label: { id: pl_filt_state, text: "--", x: 42, y: 28, text_font: font_md, text_color: "${color_muted}" }
+              - label: { text: "dnes", x: 190, y: 6, text_font: font_sm, text_color: "${color_muted}" }
+              - label: { id: pl_filt_dnes, text: "--", x: 190, y: 24, text_font: font_lg, text_color: "${color_text}" }
+              - label: { id: pl_filt_cil, text: "/ -- h", x: 254, y: 32, text_font: font_sm, text_color: "${color_muted}" }
         - obj:
             x: 324
-            y: 110
+            y: 114
             width: 150
-            height: 64
+            height: 60
             styles: card
             widgets:
-              - label: { id: ic_pl_tarif, text: "${mdi_flash}", x: 4, y: 2, text_font: font_icon, text_color: "${color_off}" }
-              - label: { text: "Tarif", x: 40, y: 4, text_font: font_sm, text_color: "${color_muted}" }
-              - label: { id: pl_tarif, text: "--", x: 40, y: 26, text_font: font_lg, text_color: "${color_muted}" }
-        # řádek 3: Ovládání
+              - label: { id: ic_pl_tarif, text: "${mdi_flash}", x: 6, y: 6, text_font: font_icon, text_color: "${color_off}" }
+              - label: { text: "Tarif", x: 42, y: 6, text_font: font_sm, text_color: "${color_muted}" }
+              - label: { id: pl_tarif, text: "--", x: 42, y: 26, text_font: font_lg, text_color: "${color_muted}" }
+        # řádek 3: Ovládání (jednotný font_md, centrovaně)
         - button:
             x: 6
-            y: 182
+            y: 184
             width: 153
             height: 56
             on_short_click:
@@ -1762,16 +1752,16 @@ lvgl:
               - label: { text: "Filtrace", clickable: false, align: CENTER, text_font: font_md }
         - button:
             x: 165
-            y: 182
+            y: 184
             width: 153
             height: 56
             on_short_click:
               - homeassistant.action: { action: input_boolean.toggle, data: { entity_id: input_boolean.bazen_auto } }
             widgets:
-              - label: { id: pl_auto_lbl, text: "Automatika: --", clickable: false, align: CENTER, text_font: font_sm }
+              - label: { id: pl_auto_lbl, text: "Auto: --", clickable: false, align: CENTER, text_font: font_md }
         - button:
             x: 324
-            y: 182
+            y: 184
             width: 150
             height: 56
             on_short_click:
@@ -1786,8 +1776,7 @@ lvgl:
                     entity_id: climate.bazen_tc_bazen_heat_pump
                     hvac_mode: heat
             widgets:
-              - label: { text: "${mdi_fire}", clickable: false, align: TOP_MID, y: 2, text_font: font_icon, text_color: "${c_tc}" }
-              - label: { text: "Boost topení", clickable: false, align: BOTTOM_MID, y: -2, text_font: font_sm }
+              - label: { text: "Boost topení", clickable: false, align: CENTER, text_font: font_md }
         - button:
             align: BOTTOM_LEFT
             x: 4
