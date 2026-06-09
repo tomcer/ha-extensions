@@ -1688,38 +1688,38 @@ lvgl:
             x: 6
             y: 32
             width: 153
-            height: 76
+            height: 88
             styles: card
             widgets:
               - label: { text: "${mdi_pool}", x: 6, y: 4, text_font: font_icon, text_color: "${c_blind}" }
               - label: { text: "Voda", x: 40, y: 8, text_font: font_sm, text_color: "${color_muted}" }
               - label: { id: pl_cil, text: "cíl --°", align: TOP_RIGHT, x: -6, y: 8, text_font: font_sm, text_color: "${c_blind}" }
-              - label: { id: pl_voda, text: "--°", x: 6, y: 34, text_font: font_xl, text_color: "${color_text}" }
+              - label: { id: pl_voda, text: "--°", x: 6, y: 40, text_font: font_xl, text_color: "${color_text}" }
         - obj:
             x: 165
             y: 32
             width: 153
-            height: 76
+            height: 88
             styles: card
             widgets:
               - label: { id: ic_pl_tc, text: "${mdi_heatpump}", x: 6, y: 4, text_font: font_icon, text_color: "${color_off}" }
               - label: { text: "TČ", x: 40, y: 8, text_font: font_sm, text_color: "${color_muted}" }
-              - label: { id: pl_tc_state2, text: "--", x: 6, y: 36, text_font: font_md, text_color: "${color_muted}" }
+              - label: { id: pl_tc_state2, text: "--", x: 6, y: 42, text_font: font_md, text_color: "${color_muted}" }
               - label: { id: pl_cop, text: "COP --", align: BOTTOM_RIGHT, x: -6, y: -6, text_font: font_sm, text_color: "${color_muted}" }
         - obj:
             x: 324
             y: 32
             width: 150
-            height: 76
+            height: 88
             styles: card
             widgets:
               - label: { text: "${mdi_sun}", x: 6, y: 4, text_font: font_icon, text_color: "${c_meteo}" }
               - label: { text: "Venku", x: 40, y: 8, text_font: font_sm, text_color: "${color_muted}" }
-              - label: { id: pl_venku, text: "--°", x: 6, y: 34, text_font: font_xl, text_color: "${color_text}" }
+              - label: { id: pl_venku, text: "--°", x: 6, y: 40, text_font: font_xl, text_color: "${color_text}" }
         # řádek 2: Filtrace / Tarif
         - obj:
             x: 6
-            y: 114
+            y: 126
             width: 312
             height: 60
             styles: card
@@ -1732,7 +1732,7 @@ lvgl:
               - label: { id: pl_filt_cil, text: "/ -- h", x: 254, y: 32, text_font: font_sm, text_color: "${color_muted}" }
         - obj:
             x: 324
-            y: 114
+            y: 126
             width: 150
             height: 60
             styles: card
@@ -1743,7 +1743,7 @@ lvgl:
         # řádek 3: Ovládání (jednotný font_md, centrovaně)
         - button:
             x: 6
-            y: 184
+            y: 192
             width: 153
             height: 56
             on_short_click:
@@ -1752,7 +1752,7 @@ lvgl:
               - label: { text: "Filtrace", clickable: false, align: CENTER, text_font: font_md }
         - button:
             x: 165
-            y: 184
+            y: 192
             width: 153
             height: 56
             on_short_click:
@@ -1761,7 +1761,7 @@ lvgl:
               - label: { id: pl_auto_lbl, text: "Auto: --", clickable: false, align: CENTER, text_font: font_md }
         - button:
             x: 324
-            y: 184
+            y: 192
             width: 150
             height: 56
             on_short_click:
