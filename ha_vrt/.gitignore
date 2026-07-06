@@ -1,0 +1,5 @@
+# Secrets & local
+secrets.yaml
+.idea/
+__pycache__/
+*.log

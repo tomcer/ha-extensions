@@ -1,0 +1,1398 @@
+ 【2DI + 2AI + 4DO】
+MA01/MA02-AACX2240
+
+
+
+                     1
+Chengdu Ebyte Electronic Technology Co.,Ltd.                                         【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+
+
+
+Contents
+Disclaimer ..............................................................................................................................................3
+1.Product Introduction ........................................................................................................................... 4
+     Features ..........................................................................................................................................4
+2.Quick Start .......................................................................................................................................... 5
+     2.1 Use Preparation ........................................................................................................................5
+     2.2 Equipment Wiring ....................................................................................................................5
+          2.2.1 Power Wiring ................................................................................................................ 5
+          2.2.2 Communication Wiring RS485 .....................................................................................6
+          2.2.3 Overall Wiring Diagram ............................................................................................... 6
+     2.3 Software Settings ..................................................................................................................... 7
+          2.3.1 Device Connection ........................................................................................................7
+          2.3.2 Device Testing .............................................................................................................. 8
+3.Product Overview ............................................................................................................................... 9
+     3.1 Product Specifications ............................................................................................................. 9
+     3.2 Technical Parameters ............................................................................................................... 9
+     3.3 Port Description ..................................................................................................................... 11
+     3.4 Dimensions ............................................................................................................................ 12
+     3.5 How to Install .........................................................................................................................12
+4.Product Functions ............................................................................................................................. 13
+     4.1 Analog Input AI ..................................................................................................................... 13
+          4.1.1 Analog Input AI description ........................................................................................13
+          4.1.2 Analog Input AI Filter Parameters .............................................................................. 13
+          4.1.3 Analog Input AI Sampling Range ...............................................................................13
+          4.1.4 Analog Input AI Original Value, Engineering Measure Value ....................................14
+          4.1.5 Analog Input AI Calibration ....................................................................................... 14
+     4.2 Switch input DI ......................................................................................................................15
+          4.2.1 Switch input DI description ........................................................................................ 15
+          4.2.2 Switch input DI filter parameters ................................................................................15
+     4.3 Switch output DO .................................................................................................................. 15
+          4.3.1 Switch output DO description .....................................................................................15
+          4.3.2 Switch output DO mode settings ................................................................................ 16
+     4.4 Device address ....................................................................................................................... 16
+          4.4.1 Device address ............................................................................................................ 16
+          4.4.2 Hardware address (dial switch) ...................................................................................17
+          4.4.3 Software address (offset address) ............................................................................... 18
+5.Port wiring ........................................................................................................................................ 19
+     5.1 Analog input AI port wiring ...................................................................................................19
+          5.1.1 Two-wire sensor wiring .............................................................................................. 19
+          5.1.2 Three-wire sensor wiring ............................................................................................ 19
+          5.1.3 Four-wire sensor wiring ..............................................................................................19
+     5.2 Switch input DI port wiring ................................................................................................... 20
+
+
+Copyright ©2012–2021，Chengdu Ebyte Electronic Technology Co.,Ltd.                                                                                       1
+Chengdu Ebyte Electronic Technology Co.,Ltd.                                         【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+          5.2.1 Two-wire switch wiring .............................................................................................. 20
+          5.2.2 Three-wire switch wiring ............................................................................................20
+          5.2.3 Three-wire sensor wiring ............................................................................................ 20
+    5.3 Switch volume output port wiring ......................................................................................... 21
+          5.3.1 Output direct control load (small power device within 1kW) .................................... 21
+          5.3.2 Output Control Contactor (Contactor Control High Power 220V Device) ................ 21
+          5.3.3 Output Control Contactor (Contactor Control High Power 380V Device) ................ 22
+6.The use of software ...........................................................................................................................23
+    6.1 Software installation .............................................................................................................. 23
+    6.2 Introduction to software features ........................................................................................... 24
+          6.2.1 IO demo interface ....................................................................................................... 24
+          6.2.2 Basic setup interface ................................................................................................... 27
+          6.2.3 Advanced Settings Interface ....................................................................................... 28
+    6.3 Device status query ................................................................................................................29
+    6.4 Device status control ..............................................................................................................31
+7. Modbus uses .................................................................................................................................... 33
+    7.1 Register List ...........................................................................................................................33
+    7.2 List of AI-related registers ..................................................................................................... 34
+    7.3 Instruction format (partial) .....................................................................................................34
+          7.3.1 Read DO output coil status ......................................................................................... 34
+          7.3.2 Read Hold Register .....................................................................................................35
+          7.3.3 Write a single hold register ......................................................................................... 35
+          7.3.4 Write multiple hold registers .......................................................................................35
+          7.3.5 Write a single DO coil status ...................................................................................... 36
+          7.3.6 Write multiple DO coil states ......................................................................................36
+          7. 3. 7 Read the Input Register .............................................................................................37
+Revised history .................................................................................................................................... 38
+About us ...............................................................................................................................................38
+
+
+
+
+Copyright ©2012–2021，Chengdu Ebyte Electronic Technology Co.,Ltd.                                                                                       2
+Chengdu Ebyte Electronic Technology Co.,Ltd.                         【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+
+
+
+                                                             Disclaimer
+
+      EBYTE reserves all rights to this document and the information contained herein.
+
+Products, names, logos and designs described herein may in whole or in part be
+
+subject to intellectual property rights. Reproduction, use, modification or disclosure to
+
+third parties of this document or any part thereof without the express permission of
+
+EBYTE is strictly prohibited.
+
+The information contained herein is provided “as is” and EBYTE assumes no liability
+
+for the use of the information. No warranty, either express or implied, is given,
+
+including but not limited, with respect to the accuracy, correctness, reliability and
+
+fitness for a particular purpose of the information. This document may be revised by
+
+EBYTE at any time. For most recent documents, visit www.cdebyte.com.
+
+
+
+
+Copyright ©2012–2021，Chengdu Ebyte Electronic Technology Co.,Ltd.                                                      3
+Chengdu Ebyte Electronic Technology Co.,Ltd.                         【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+
+
+
+1.Product Introduction
+
+     The MA01-AACX2240 is a support for the acquisition of 2 sensor switching inputs (DI), 2 sensor analog inputs
+(AI), converted to serial port (RS485) data transfer to configuration software or PLC. The serial I/O networking module
+(also known as "Remote IO") for remote acquisition control function is realized by controlling the 4 relay switch output
+(DO) by sending instructions at the serial port.
+
+
+
+Features
+
+    Support for modbus      RTU protocols;
+    Support for all types of configuration software / PLC / touch screen;
+    RS485 Acquisition Control IO;
+    DC 8to28V power supply;
+    2 switch input DI(dry node);
+    2 analog input AI(0 to 20mA/4 to 20mA);
+    4 switch output DO(relay);
+    Switch input(DI)supports counting;
+    Switch input(DI)supports rising, falling, level triggering;
+    Switch output(DO)supports level mode, pulse mode, follow mode;
+    Input acquisition port isolation protection;
+    Communication Baud Rate 1200to115200(default 9600),supports custom settings;
+    Support for 1to247 substations,5-bit dial switch can be set 1to31 address code, greater than 31 can be set by
+     software.
+
+
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                     4
+Chengdu Ebyte Electronic Technology Co.,Ltd.                           【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+
+2.Quick Start
+
+     If there is a problem during use, click on the official website link: https://www.cdebyte.com
+
+
+2.1 Use Preparation
+
+     Serial I/O networked devices ("IO devices") are required to prepare computers, converters, power supplies,
+screwdrivers and other related accessories before use. Here's how it works:
+                                                  Table 2-1-1 Preparation List
+                 serial                            Devices                               quantity
+                number
+                    1                            IO devices                                  1
+                    2                     USB re-serial converter                            1
+                    3                   Configure the tool software                          1
+                    4                             Computer                                   1
+                    5                    Power adapter(12V/1A).                              1
+                    6                  Screwdriver (one word SL 2).                          1
+                    7                   Signal generator (or sensor)                         1
+
+
+
+
+2.2 Equipment Wiring
+
+Note: When performing wiring operations on the equipment, never work with the power on to avoid equipment damage
+and potential safety accidents.
+
+
+2.2.1 Power Wiring
+
+       Power supply, powered by DC 8to28V, or DC 12V or 24V.
+
+
+
+
+                                               Figure 2-2-1 Power wiring diagram
+
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                       5
+Chengdu Ebyte Electronic Technology Co.,Ltd.                          【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+
+2.2.2 Communication Wiring RS485
+
+
+
+
+                                    Figure 2-2-2 Communication RS485 Wiring Diagram
+
+
+2.2.3 Overall Wiring Diagram
+
+     （1）After power is on on the device, the power LED(POWER)is on and the power supply to the device is ok.
+     （2）Switch input DI wiring, as shown by connecting the control button to the switch input DI port.
+     （3）Analog input AI wiring, as shown by connecting the signal generator to the analog input AI port.
+     （4）Switch output DO wiring, as shown by connecting the load to the switch output DO port.
+
+
+
+
+                                               Figure 2-2-3 Overall wiring diagram
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                      6
+Chengdu Ebyte Electronic Technology Co.,Ltd.                          【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+
+2.3 Software Settings
+
+2.3.1 Device Connection
+
+
+
+
+                                                Figure 2-3-1 Software Interface
+
+
+           How to do this:
+           （1）Open the serial port, find the corresponding device port number, Baud rate default 9600,click "Open
+     serial port."
+
+
+
+
+                                               Figure 2-3-2 Opens the serial port
+
+
+          （2）In the device window, click "Search device" and the log window on the right starts refreshing the
+     search information. After the device section of the device window shows the connected device, click the "Stop
+     Search" menu. Then select the device click, the connection is successful.
+
+
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                      7
+Chengdu Ebyte Electronic Technology Co.,Ltd.                         【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+
+
+
+                                               Figure 2-3-3 Connecting devices
+
+
+2.3.2 Device Testing
+
+
+
+
+                                                 Figure 2-3-4 Device Testing
+
+
+
+
+                                                Figure 2-3-5 Actual test results
+
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                     8
+Chengdu Ebyte Electronic Technology Co.,Ltd.                              【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+
+3.Product Overview
+
+
+3.1 Product Specifications
+
+                                                Table 3-1-1 Product Specifications
+                                               The switch
+                                                              The analog       Switch volume
+                                               quantity is
+  Product model          specification                           input            output            RS485       RS232
+                                                entered
+                                                                   AI                DO
+                                                   DI
+MA01-AXCX4020                                    4 way             —                2 way             ●            ×
+                            4DI+2DO
+MA02-AXCX4020                                    4 way             —                2 way             ×            ●
+MA01-XACX0420                                      —             4 way              2 way             ●            ×
+                            4AI+2DO
+MA02-XACX0420                                      —             4 way              2 way             ×            ●
+MA01-AACX2220                                    2 way           2 way              2 way             ●            ×
+                        2DI+2AI+2DO
+MA02-AACX2220                                    2 way           2 way              2 way             ×            ●
+MA01-AXCX4040                                    4 way             —                4 way             ●            ×
+                            4DI+4DO
+MA02-AXCX4040                                    4 way             —                4 way             ×            ●
+MA01-XACX0440                                      —             4 way              4 way             ●            ×
+                            4AI+4DO
+MA02-XACX0440                                      —             4 way              4 way             ×            ●
+MA01-AACX2240                                    2 way           2 way              4 way             ●            ×
+                        2DI+2AI+4DO
+MA02-AACX2240                                    2 way           2 way              4 way             ×            ●
+MA01-XXCX0080                                      —               —                8 way             ●            ×
+                              8TH
+MA02-XXCX0080                                      —               —                8 way             ×            ●
+
+
+3.2 Technical Parameters
+
+                                                 Table 3-2-1 Technical Parameters
+                 category                 name                                       parameter
+                                    Operating voltage        DC 8 to 28V
+                                    Operating current        50mA @12V
+               power supply
+                                    The power supply         Green LED indication
+                                    indicates
+                                    Communication            RS485
+                                    interface
+                                    baud rate                1200 to 115200 bps (default 9600 bps)
+                                    The data bit             8 (Fixed).
+                   Serial
+                                    Check bit                No checks, parity, parity (default no checks)
+                                    Stop bit                 1(fixed).
+                                    Communication            Modbus RTU protocol
+                                    protocol
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                          9
+Chengdu Ebyte Electronic Technology Co.,Ltd.                               【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+                                    The device address         1 to 247(default address 32:Software1, hardware 31).
+                                    The number of AI           2 way
+                                    roads
+                                    Collection range           0~20mA / 4~20mA
+                                    resolution                 12 bits
+                                    Acquisition                3‰
+                                    accuracy
+                  AI input
+                                    The        acquisition     10 Hz
+                                    frequency
+                                    Acquisition                Single-ended input
+                                    characteristics
+                                    Enter                the   100Ω
+                                    impedance
+                                    The number of DI           2 way
+                                    roads
+                                    The        type       of   The dry node
+                                    interface
+                                    How         it      was    Rising edge, falling edge, level (default rising edge
+                  DI input          triggered                  trigger).
+                                    Filter parameters          1 to 16 (default 6)
+                                    The        acquisition     1 kHz
+                                    frequency
+                                    Enter                the   Green LED indication
+                                    instructions
+                                    The number of DO           4 way
+                                    roads
+                                    The     DO        output   Type C relay (normally open and normally closed)
+                                    type
+                DO output           DO output mode             Level mode, pulse mode
+                                    Relay            contact   30V/10A☆250V/10A
+                                    capacity
+                                    The               output   Red LED indication
+                                    indicates
+                                    Product size               80 mm x 50 mm x 30mm (length x width x height)
+                                    Product weight             80g ± 5g
+                                    Working                    -40 to 85 degrees C, 5% to 95% RH (no condensation)
+                                    temperature         and
+                    other
+                                    humidity
+                                    Store temperature          -60 to 125 degrees C, 5% to 95% RH (no condensation)
+                                    and humidity
+                                    How to install it          Positioning hole installation, rail installation
+
+
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                       10
+Chengdu Ebyte Electronic Technology Co.,Ltd.                               【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+
+3.3 Port Description
+
+
+
+
+                                                    Figure 3-3-1 Interface Diagram
+
+
+                                                    Table 3-3-1 Port Feature Table
+       numbering              Pins                            Illustrate                          Remark
+            1                   +              Power     supply . .                   It is recommended that RVV 2 x
+            2                  ﹣               Ground     -                           0.75 wire
+                                               RS485 corresponds to B
+            3                B/RX
+                                                                                      It is recommended that RVSP 3 x
+                                               RS485 corresponds to A
+            4                A/TX                                                     0.5 wire
+
+            5                 GND              The signal is grounded
+                                               Enter the common end of the
+            6                COM
+                                               channel
+            7                 DI1              Switch input channel 1                 It is recommended that RVV 2 x
+            8                 DI2              Switch input channel 2                 0.5 wire
+            9                 AI1              Analog input channel 1
+           10                 AI2              Simulate input channel 2
+           11                 DO1              Switch output channel 1
+           12                 DO2              Switch output channel 2                Relays have normal open and
+           13                 DO3              Switch output channel 3                normal closed ends
+           14                 DO4              Switch output channel 4
+
+
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                       11
+Chengdu Ebyte Electronic Technology Co.,Ltd.                         【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+
+3.4 Dimensions
+
+
+
+
+                                                 Figure 3-4-1 Dimensions
+
+
+3.5 How to Install
+
+     The device supports positioning hole installation or railing.
+
+
+
+
+                                                   Figure 3-5-1 How to install
+
+
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                 12
+Chengdu Ebyte Electronic Technology Co.,Ltd.                         【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+
+4.Product Functions
+
+
+4.1 Analog Input AI
+
+4.1.1 Analog Input AI description
+
+     Analog input AI measures current signals with acquisition ranges from 0to20mA or 4to20mA,with 3-bitaccuracy
+and 12-bit resolution. With single-ended input, sampling frequency 10Hzand input impedance of 100Ω.
+
+
+
+
+4.1.2 Analog Input AI Filter Parameters
+
+     The filter parameters for the AI channel can be set with a valid value of 1to16and a default of 6.
+     concentrate:
+     (1) Ai channel filtering parameters are all AI channels share a filter parameter. The larger the filter parameters, the
+stronger the AI sampling anti-jamming capability, but at the same time has delay.
+     (2) The address of the AI channel filter parameter is 0x04B0 and the register type is the hold register. Function code
+0x06, 0x10. When AI filter parameters are written, if the parameter values written are not within the range of 1 to 16, the
+closest values are automatically taken to write, such as write filter parameters of 0, then the device takes 1 as the filter
+parameters, and Modbus does not return error instructions.
+
+
+4.1.3 Analog Input AI Sampling Range
+
+     Set the sampling range for all AI channels with valid values of 1 and 0 (default 0).
+     0: represents 0 to 20mA
+     1: Represents 4 to 20mA
+     （1）       The AI sampling range is shared by all channels, and when the AI channel sampling range is configured
+               forsampling from 4to20mA, the engineered value of the channel is converted to 0 if the current signal is
+               below 4mA. There isno conversion limit for signals greater than20mA, but no more than 25mA (more than
+               25mA there is a risk of equipment damage).
+     （2）       The AI channel sampling range parameter address is0x 04B2, register type is hold register, function code
+               0x06,0x10. When the AI channel sampling range parameter is written, if the parameter value written is not
+               within the range of 0to1, the closest value is automatically written, such as write Sample range parameter
+               2,then the device takes 1 as the sampling range parameter, and MDOBUS does not return error
+               instructions.
+
+
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                       13
+Chengdu Ebyte Electronic Technology Co.,Ltd.                          【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+
+4.1.4 Analog Input AI Original Value, Engineering Measure Value
+
+     There are two ways to read the current signal size collected by the device:
+     （1）       Read the original AI value and calculate the input current based on the input impedance.
+               The original VALUE register address for AI is 0x0000to0x0003,the register type is the input register, and
+               the read function code is 0x04. The value returned by this method is 2 bytes for a channel, and the numbers
+               read range from 0to4095. The current size is calculated by 0to4095 for 0to25mA.
+               The register type is discrete input register and the read function code is 0x04.
+               namely
+
+
+                                                              �������� �����
+                                               ������� =                     × 25 (��)
+                                                                  4095
+
+     （2）       Read the AI engineering measure and convert directly to get the input current.
+               The AI engineering value register address is 0x0064to0x0067, the register type is the input register, and the
+               read function code is 0x04. This method returns a value of 2 bytes for 1 channel and reads a value of
+               0to25000. The current size is calculated by 0to25000 for 0to25mA. That is
+
+
+                                                           ����������� ��������
+                                               ������� =                        (��)
+                                                                  1000
+
+4.1.5 Analog Input AI Calibration
+
+     When the AI measurement current is read with a large error, it can be calibrated by setting the high and low
+calibration registers for each channel.
+     Each CHANNEL has its own high (low) point calibration register with high-point calibration register addresses of
+0x0190to0x0193,and low calibration registeraddresses of 0x0258to0x025C. Register type is hold register with function
+codes of 0x06,0x10.
+     The calibration method can enter a precise current signal for the AI channel, and the write value is calibrated. For
+example, if the device is calibrated for the AIx channel, the actual input current is 20mA,at which point the original AI
+value of the AIx channel is read and the original value is written to the high calibration register of the AI channel. The
+general low calibration can default to 0 not set.
+     Note: This function is calibrated and is used only when the error is large. It is not recommended in general.
+
+
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                       14
+Chengdu Ebyte Electronic Technology Co.,Ltd.                           【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+
+4.2 Switch input DI
+
+4.2.1 Switch input DI description
+
+     Switch input DI measurement level signal or edge pulse signal (up, down edge). Supports dry node acquisition, DI
+counting, count maximum 65535(exceeding 65535 auto-clear 0 count).
+     Switch inputs DI branch rising edge, falling edge, level three trigger modes (default rising edge trigger mode).
+     Zeroing supports automatic zeroing, manual zeroing (auto-zeroing by default).
+
+
+4.2.2 Switch input DI filter parameters
+
+     The switch inputs the DI acquisition signal and multiple sampling cycles need to be maintained before confirmation.
+Filter parameters can be set in ranges 1to16 (the default is 6 sampling cycles). DI filter parameters can be set by
+configuring the software.
+
+
+
+
+                                               Figure 4-2-1 sets the DI filter parameters
+
+
+4.3 Switch output DO
+
+4.3.1 Switch output DO description
+
+     Switch output DOwith level mode, pulse mode, follow mode (follow DIonly). With the Type C relay output
+(normally on and normally closed), the single output supports a maximum load (contact capacity) of 30V/10A or
+250V/10A.
+     Each DO output is designed with an output indicator (red LED indication) indicating that the output port is off.
+When the LED is on, it means that the relay is sucked (normally on, normally closed and disconnected); When the LED
+is off, the relay is not sucked (normally open, normally closed).
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                      15
+Chengdu Ebyte Electronic Technology Co.,Ltd.                           【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+
+
+
+                                               Figure 4-3-1 Switches output DO interface
+
+
+4.3.2 Switch output DO mode settings
+
+(1) level mode
+     Depending on the level set by the user, the switching characteristics of the level mode are similar to those of the
+self-locking switch.
+
+
+(2)pulse mode
+     When the switch output DO is on, the switch output DO switches off automatically after the set pulse width time (in
+ms) is maintained. Pulse width settings range from 50to65535(default 50).
+
+
+(3) Follow the mode
+     After the user sets the follow mode, set the following input after. The switch output DO side is consistent with the
+DI input.
+     Note: Multiple switch output DO ends can be set to follow one DI input, not one switch output DO side to follow
+multiple DI inputs.
+
+
+4.4 Device address
+
+4.4.1 Device address
+
+     Device address composition: Hardware address and software offset address
+
+
+
+
+                                                     Figure 4-4-1 Device Address
+
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                    16
+Chengdu Ebyte Electronic Technology Co.,Ltd.                         【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+     The device address defaultsto: 32(hardware address 31 plus software address 1        - device address 32).
+     Device address settings range:1to247.
+     Hardware address: Implemented by dial switch(5-bit) dial setting (factory default is 31).
+     Software address: Implemented by the configuration tool software setting Offset Address (factory default is 1).
+     Example:
+     If the hardware address is set to 5and the software address is set to 113,the device addressis 118.
+
+
+4.4.2 Hardware address (dial switch)
+
+
+
+
+                                           Figure 4-4-2 Hardware Address (Dial Switch)
+
+
+     Hardware address: The dial switch switches different hardware addresses, and binary represents a 5-digit dial switch.
+The "5" direction indicates status and the "1" direction indicates the high position. Hardware address range adjustable
+range 0 to 31.
+     Hardware Address Dial Settings Description:
+     Example 1: Set hardware address 0, binary encoding.
+
+
+
+
+                                                Figure 4-4-3 Hardware Address 0
+
+
+     Example 2: Set hardware address 8, binary encoding.
+
+
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                     17
+Chengdu Ebyte Electronic Technology Co.,Ltd.                         【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+
+
+
+                                               Figure 4-3-4 Hardware Address 8
+
+
+     Example 3: Set hardware address 31, binary encoding.
+
+
+
+
+                                               Figure 4-4-5 Hardware Address 31
+
+
+     Hardware address, can be customized according to the actual situation, the setting method as shown in the above
+example.
+     If multiple devices are required to connect to a single RS485 bus, they can hang on up to 32 devices (just set up a
+hardware address) via a hardware address.
+     If you need more than 32 devices to connect to a single RS485 bus, you need to set up a software address (offset
+address) to connect up to 247 devices to a single bus.
+     After you change the address, you need to power down restart before the new address set is effective.
+
+
+4.4.3 Software address (offset address)
+
+     Software address: Users can make different settings depending on the scene. The software address setting range is 1
+to2 24(device address: 1 to 247),and the software addressdefaults to 1.
+     After you change the address, you need to power down restart before the new address set is effective.
+     Changing the software address is done through the configuration tool software, as shown in the figure:
+
+
+
+
+                                         Figure 4-4-7 Software Address (Offset Address)
+
+
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                   18
+Chengdu Ebyte Electronic Technology Co.,Ltd.                         【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+
+5.Port wiring
+
+
+5.1 Analog input AI port wiring
+
+5.1.1 Two-wire sensor wiring
+
+
+
+
+                                           Figure 5-1-1 Two-wire sensor wiring diagram
+
+
+5.1.2 Three-wire sensor wiring
+
+
+
+
+                                          Figure 5-1-2 Three-wire sensor wiring diagram
+
+
+5.1.3 Four-wire sensor wiring
+
+
+
+
+                                          Figure 5-1-3 Four-wire sensor wiring diagram
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                 19
+Chengdu Ebyte Electronic Technology Co.,Ltd.                         【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+
+5.2 Switch input DI port wiring
+
+5.2.1 Two-wire switch wiring
+
+
+
+
+                                           Figure 5-2-1 Two-wire switch wiring diagram
+
+
+5.2.2 Three-wire switch wiring
+
+
+
+
+                                          Figure 5-2-2 Three-wire switch wiring diagram
+
+
+5.2.3 Three-wire sensor wiring
+
+
+
+
+                                          Figure 5-2-3 Three-wire sensor wiring diagram
+
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                 20
+Chengdu Ebyte Electronic Technology Co.,Ltd.                         【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+
+5.3 Switch volume output port wiring
+
+5.3.1 Output direct control load (small power device within 1kW)
+
+
+
+
+                                 Figure 5-3-1 Output Direct Control Load Wiring Diagram
+
+
+5.3.2 Output Control Contactor (Contactor Control High Power 220V Device)
+
+
+
+
+                                     Figure 5-3-2 Output Control Contactor Wiring Map
+
+
+Note: The figure above takes the contactor coil voltage AC 220V as an example, the coil voltage may be different from
+contactor.
+
+
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                 21
+Chengdu Ebyte Electronic Technology Co.,Ltd.                         【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+
+5.3.3 Output Control Contactor (Contactor Control High Power 380V Device)
+
+
+
+
+                                  Figure 5-3-3 Output Control Contactor Wiring Diagram
+
+
+Note: The figure above takes the contactor coil voltage AC 220V as an example, the coil voltage may be different from
+contactor.
+
+
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                 22
+Chengdu Ebyte Electronic Technology Co.,Ltd.                             【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+
+6.The use of software
+
+
+6.1 Software installation
+
+       The configuration tool software is driver-free and is ready to use by double-clicking directly on the .exe file open.
+
+
+
+
+                                               Figure 6-1-1 Software Installation File
+
+
+
+
+                           Figure 6-1-2 The software installation successfully opens the interface
+
+
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                        23
+Chengdu Ebyte Electronic Technology Co.,Ltd.                          【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+
+6.2 Introduction to software features
+
+6.2.1 IO demo interface
+
+
+
+
+                                          Figure 6-2-1 Software IO Demo Interface
+     （1）The device window
+     Displays the current connection device information (serial number, device model, device address, firmware
+version).
+
+
+
+
+                                           Figure 6-2-2 Device Window Interface
+
+
+     （2）Serial parameter window
+     Displays serial parameter information (port, baud rate, data bit, check bit, stop bit, etc.) and opens serial port.
+
+
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                         24
+Chengdu Ebyte Electronic Technology Co.,Ltd.                             【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+
+
+
+                                      Figure 6-2-3 Serial Parameter Window Interface
+     （3）The log window
+     Displays the device configuration, the operation log information during use (send, return data instructions).
+
+
+
+
+                                                  Figure 6-2-4 Log Window Interface
+     （4）Switch input DI(this feature is limited to DI-enabled devices).
+     Displays the status of the digital input DI port.
+
+
+
+
+                                               Figure 6-2-4 Switch Input DI interface
+
+
+     （5）Switch output DO
+     Displays the status of the DO port of the switch output, and the graphical settings switch output of the DO port is on
+and off.
+
+
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                      25
+Chengdu Ebyte Electronic Technology Co.,Ltd.                          【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+
+
+
+                                          Figure 6-2-5 Switch Output DO interface
+
+
+     （6）Analog input AI(this feature is limited to AI-enabled devices).
+     Displays the status of the analog input AI port (current, engineering volume), indicated by a graphical pin.
+
+
+
+
+                                          Figure 6-2-6 Simulates input AI interface
+
+
+     （7）Refresh the settings
+     Supports manual refresh, automatic refresh status. The auto-refresh state can customize the refresh cycle, which is a
+multiple of 500ms.
+
+
+
+
+                                          Figure 6-2-7 Refresh the settings interface
+
+
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                     26
+Chengdu Ebyte Electronic Technology Co.,Ltd.                          【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+
+6.2.2 Basic setup interface
+
+
+
+
+                                               Figure 6-2-8 Basic setup interface
+     (1)Count demo
+       Displays DI count information, zeroing settings. This feature is limited to DI-enabled devices
+
+
+
+
+                                               Figure 6-2-9 Count Demo Interface
+
+
+
+
+     (2) DI-related
+     Set up the DI function. Set the filter parameters(1to16),trigger(rising, falling, level), and zeroing (automatic,
+manual). This feature is limited to DI-enabled     devices
+
+
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                  27
+Chengdu Ebyte Electronic Technology Co.,Ltd.                           【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+
+
+
+                                          Figure 6-2-10   "DI-related"     interface
+
+
+
+     (3) DO-related
+     Set the DO function, set the operating mode (level mode, pulse mode, follow mode), set the pulse width (pulse
+mode only),power up theDO state (on, off), follow the source (follow the setting DIx).
+     Note: Multiple switch output DO ends can be set to follow one DI input, not one switch output DO side to follow
+multiple DI inputs. Follow mode is limited to DI-enabled     devices
+
+
+
+
+                                          Figure 6-2-11 "DO-related"        interface
+
+
+
+
+6.2.3 Advanced Settings Interface
+
+
+
+
+                                         Figure 6-2-12 Advanced Settings Interface
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                   28
+Chengdu Ebyte Electronic Technology Co.,Ltd.                          【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+     (1)Device settings
+     Advanced setup interface, support for device name settings, offset address (software address), read parameters, turn
+on write protection, turn off write protection, restart modules, restore factory settings.
+
+
+
+
+                                           Figure 6-2-13 Device Settings Interface
+
+
+     (2)Device serial settings
+     Supports setting Baud Rate(1200,2400, 4800,9600,19200,38400,57600,115200)by default            115200.
+
+
+
+
+                                         Figure 6-2-14 Baud Rate Settings Interface
+      Supports setting check bits, which can be set (none, parity, parity), and no checks by default.
+
+
+
+
+                                          Figure 6-2-15 Check Bit Settings interface
+
+
+6.3 Device status query
+
+     The configuration software supports device status queries, and once the device is connected, the device status can be
+queried through the Refresh All Data menu.
+     Example: The configuration software is connected to 2 devices, try to query select one of the devices, click on the
+"Refresh all data" menu, complete the device status query.
+
+
+     (1)IO demo interface
+
+
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                     29
+Chengdu Ebyte Electronic Technology Co.,Ltd.                         【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+
+
+
+                                   Figure 6-3-1 Device Status Query(IO Demo Interface).
+
+
+     (2)Basic setup interface
+
+
+
+
+                                Figure 6-3-2 Device Status Query (Basic Settings Interface).
+     (3)Advanced settings interface
+
+
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                 30
+Chengdu Ebyte Electronic Technology Co.,Ltd.                         【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+
+
+
+                              Figure 6-3-3 Device Status Query (Advanced Settings Interface).
+
+
+6.4 Device status control
+
+     Device status control, device support for Modbus standard command control. Configuration software graphical
+control is also supported.
+     Example: Control the device and turn on the DO-1 output port.
+        Method 1:Software graphical operation, click on the menu button control.
+
+
+
+
+                                          Figure 6-4-1 Software Graphic Operation
+
+
+       Method 2:Enter instruction control.
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                 31
+Chengdu Ebyte Electronic Technology Co.,Ltd.                         【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+       Device address:1
+       Function: Turn on the DO-1 output
+       Send:01 05     00 00 FF 00 8C 3A (with CRC check bit).
+       Return:01 05    00 00 FF 00 8C 3A (with CRC check bit).
+
+
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                 32
+Chengdu Ebyte Electronic Technology Co.,Ltd.                            【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+
+
+
+7. Modbus uses
+
+Note: Some manufacturers require adding 1 to the decimal register address.
+
+7.1 Register List
+
+                                                 Table 7-1-1 Register List
+                          Num         The contents of the                                                        The applicable
+    Register address                                          state        The range of data
+                          ber              register                                                              function code
+                                                                          0x00-0xFF, write changes the
+      (00000)0x0000         4      Do status                       RW     current DO state, and read gets       0x01、0x05、0x0F
+                                                                          the current DO state.
+                                                                          0x00-0xFF, set the power-on
+                                   The status of the DO when              state of the DO, write, and the
+      (00100)0x0064         4                                      RW                                           0x01、0x05、0x0F
+                                   it is powered on                       next time you restart, the state of
+                                                                          the DO is the state of the setting.
+                                                                          0x00-0xFF,which represents the
+      (10000)0x0000         2      DI 值                            RW                                           0x02
+                                                                          current level signal for DI.
+                                                                          0x0000-0xFFFF,         writes    to
+                                                                          represent the initial value of the
+     (42527)0x09DF          2      DI count value                  RW                                           0x03、0x06、0x10
+                                                                          set count, and read out the value
+                                                                          that has been read out.
+                                                                          0x0000-0x0002, 0x0000 level
+                                                                          mode (default mode), 0x0001
+      (41400)0x0578         4      DO mode of operation            RW                                           0x03、0x06、0x10
+                                                                          pulse mode, 0x0002 follow
+                                                                          mode.
+                                                                          0x32-0xFFF             (50-65535),
+     (41500)0x05DC          4      DO pulse width                  RW                                           0x03、0x06、0x10
+                                                                          duration of pulse, in ms.
+                                                                          0x0000-0x0002,              0x0000
+                                                                          represents the rising edge count,
+     (42827)0x0B0B          2      DI counting method              RW                                           0x03、0x06、0x10
+                                                                          0x0001 the falling edge count,
+                                                                          0x0002 the level count.
+                                                                          0x0000-0x0001,              0x0000
+                                   How the DI count value is
+     (42727)0x0AA7          2                                      RW     automatic zeroing and manual          0x03、0x06、0x10
+                                   zeroed
+                                                                          zeroing 0x0001.
+     (42627)0x0A43          2      Set the zeroing method          RW     0x0001-0x00FF。                        0x03、0x06、0x10
+                                   Set the DO to follow the               0x0001-0x0008,              0x0001
+      (41600)0x0640         4                                      RW                                           0x03、0x06、0x10
+                                   channel                                represents the first input.
+     (42000)0x07D0          7      Module model                    R      See model definition table.           0x03
+     (42012)0x07DC          2      The firmware version            R      Firmware version number.              0x03
+                                                                          The name is up to 20 bytes long,
+     (42014)0x07DE          10     The name of the module          RW                                           0x03、0x06、0x10
+                                                                          including ""
+     (42024)0X07E8          1      Module Software Address         RW     0x01-0xE0。                            0x03、0x06、0x10
+                                                                          Write    5BB5      and   the    set
+                                   Restore    the        default
+     (42025)0X07E9          1                                      RW     parameters revert to the default      0x03、0x06、0x10
+                                   parameters
+                                                                          parameters.
+                                                                          Write 5BB5 and the device
+     (42026)0x07EA          1      The device restarts             RW                                           0x03、0x06、0x10
+                                                                          restarts immediately
+                                                                          The default is 0x0003, or 9600.
+      (42100)0x0834         1      Baud rate code                  RW     0x0000, i.e. 1200;                    0x03、0x06、0x10
+                                                                          0x0001, or 2400;
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                            33
+Chengdu Ebyte Electronic Technology Co.,Ltd.                                【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+                                                                              0x0002, or 4800;
+                                                                              0x0003, or 9600;
+                                                                              0x0004, i.e. 19200;
+                                                                              0x0005, or 38400;
+                                                                              0x0006, or 57600;
+                                                                              0x0007, or 115200;
+                                                                              The default value is 0x0000,
+                                                                              which is no check.
+      (42102)0x0836          1        The way to check              RW        0x0000, i.e. no checks;        0x03、0x06、0x10
+                                                                              0x0001, i.e. odd check;
+                                                                              0x0002, i.e. parity;
+
+
+
+
+7.2 List of AI-related registers
+
+                                               Table 7-2-1 List of AI-related registers
+                        Nu
+       Register                       The contents of the                                                     The applicable
+                        mb                                          state           The range of data
+       address                             register                                                           function code
+                        er
+    (30100)0x0064        4       AI engineering value                R        0-25000                        0x04
+    (40400)0x0190        4       AI High Point Calibration          RW        0-4095                         0x03、0x06、0x10
+                                 value
+   (40600)0x0258         4       AI Low Calibration Value           RW        0-4095                         0x03、0x06、0x10
+   (41200)0x04B0         1       All AI channel filter              RW        1-16                           0x03、0x06、0x10
+                                 parameters
+                                                                              0x0000-0x0001, 0x0000 for
+                                 All AI channel sampling
+   (41202)0x04B2         1                                          RW        0-20mA and 0x0001 for          0x03、0x06、0x10
+                                 ranges
+                                                                              4-20mA.
+
+
+7.3 Instruction format (partial)
+
+Note: The following Modbus commands are all in hexadecimal format.
+
+
+7.3.1 Read DO output coil status
+
+Use the 01 function code to read the output coil status, for example, read the two output coil states
+
+         20                      01                       00 00                            00 02                XX XX
+  Device Modbus          The function                                            The number of output
+                                                 Register start address                                      CRC check code
+       address               code                                                       coils read
+
+When the above command is sent to the device via the 485 bus, the device returns the following values:
+
+         20                      01                        01                               02                  XX XX
+  Device Modbus          The function          The number of bytes of
+                                                                                The status data returned     CRC check code
+       address               code                        the data
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                            34
+Chengdu Ebyte Electronic Technology Co.,Ltd.                               【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+The status data returned above 02 indicates that the output DO2 on .
+
+
+7.3.2 Read Hold Register
+
+Use the 03 function code to read one or more register values, for example, read DO1 operating mode.
+
+         20                   03                          05 78                          00 01                    XX XX
+  Device Modbus          The function                                            The register to read
+                                                Register start address                                         CRC check code
+       address               code                                                       quantity
+
+When the above command is sent to the device via the 485 bus, the device returns the following values:
+
+         20                   03                           02                            00 00                    XX XX
+  Device Modbus          The function      The number of bytes of the
+                                                                                  The data returned            CRC check code
+       address               code                         data
+
+The above 00 00 indicates that DO1 is level mode.
+
+
+7.3.3 Write a single hold register
+
+Write a single hold register using the 06 function code, for example, set the operating mode of DO1 to pulse mode
+
+         20                   06                          05 78                         00 01                     XX XX
+  Device Modbus          The function
+                                                  Register address                 Write the value             CRC check code
+       address               code
+
+When the above command is sent to the device via the 485 bus, the device returns the following values:
+
+         20                   06                          05 78                          00 01                    XX XX
+
+  Device Modbus          The function
+                                                  Register address                 Write the value             CRC check code
+       address               code
+
+If the modification is successful, the 0x0578 register data is 0x0001.
+
+
+7.3.4 Write multiple hold registers
+
+Write multiple hold register commands using 10 function codes, for example, set the do1-DO4 operating mode at the
+sametime.
+
+
+         20                   10                05 78             00 04            08              0001 0002         XX XX
+
+                                                                               The number
+  Device Modbus          The function          Register         The number      of bytes           The data         CRC check
+      address                code          start address        of registers    written to          written           code
+                                                                                the data
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                              35
+Chengdu Ebyte Electronic Technology Co.,Ltd.                              【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+When the above command is sent to the device via the 485 bus, the device returns the following values:
+
+         20                     10              05 78                             00 04                                XX XX
+
+  Device Modbus          The function          Register                                                              CRC check
+                                                                          The number of registers
+       address               code              address                                                                  code
+
+If the modification is successful, the values of thefour consecutive registers with 0x 0578 as the starting address are           0
+x0001, 0x0002, 0x0003, 0x0000.
+
+
+7.3.5 Write a single DO coil status
+
+Use the 05 command to write a single command, for example, to set do1 to pulse mode
+
+         20                     05                        00 00                           FF 00                     XX XX
+  Device Modbus          The function                                             Write the value
+                                                  Register address                                               CRC check code
+       address               code                                                 Coil action: On
+
+When the above command is sent to the device via the 485 bus, the device returns the following values:
+
+         20                     05                        00 00                           FF 00                     XX XX
+
+  Device Modbus          The function
+                                                  Register address                Write the value                CRC check code
+       address               code
+
+DO1 coil on.
+
+
+7.3.6 Write multiple DO coil states
+
+Use the 0F function code to write a single command, for example, set do1 to pulse mode
+
+         20                0F            00 00                00 04              01                   06              XX XX
+                                                                                                  Control the
+                           The                                               The number
+  Device Modbus                      The starting         The number of                           data for the       CRC check
+                        function                                             of bytes of
+       address                          address               coils                                   coil              code
+                          code                                                 the data
+                                                                                              (bit operation)
+
+When the above command is sent to the device via the 485 bus, the device returns the following values:
+
+         20                0F                      00 00                                   OO O4                      XX XX
+
+                           The
+  Device Modbus                                                                                                      CRC check
+                        function               Register address                  The number of coils
+       address                                                                                                         code
+                          code
+
+DO2, DO3 coil on.
+
+
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                                36
+Chengdu Ebyte Electronic Technology Co.,Ltd.                          【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+
+7. 3. 7 Read the Input Register
+
+For example, the original value of the four       AI channels is captured, and the original value of the four AI channels is
+read using the 0 4 function code.
+        20                04             00 00                        00 04                             XX XX
+                          The
+ Device Modbus                       The starting
+                       function                          The number of AI channels is 4             CRC check code
+      address                           address
+                         code
+
+When the above command is sent to the device via the 485 bus, the device returns the following values:
+
+        20                04              08                00 00 00 00 00 00 00 00                     XX XX
+                                       The data           4 AI channel raw value data,
+                          The
+ Device Modbus                           word         Each 2 bytes of data represents an AI
+                       function                                                                     CRC check code
+      address                        The number          channel data, where the original
+                         code
+                                      of sections      values for each channel are0, 0,0,0
+
+
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                       37
+Chengdu Ebyte Electronic Technology Co.,Ltd.                          【2DI + 2AI + 4DO】MA01/MA02-AACX2240 User Manual
+
+
+
+
+     The final interpretation is owned by Chengdu Ebyte Electronic Technology Co.,Ltd
+
+
+
+Revised history
+
+                  Version                The revision date      Revised description          Maintainer
+                     1.0                       2021-08-30        The initial version             LC
+                     1.1                       2022-06-27            Content revision           XXN
+                     1.2                       2024-03-13            Content revision            LT
+                     1.3                       2024-08-13            Content revision            LT
+
+
+
+About us
+
+Technical support: service@cdebyte.com
+Documents and RF Setting download link: www.cdebyte.com
+Thank you for using Ebyte products! Please contact us with any questions or suggestions:
+info@cdebyte.com
+-------------------------------------------------------------------------------------------------
+Web: www.cdebyte.com
+Address: B5 Mould Park, 199# Xiqu Ave, High-tech District, Sichuan, China
+
+
+
+
+Copyright ©2012–2024, Chengdu Ebyte Electronic Technology Co.,Ltd.                                                  38
+
