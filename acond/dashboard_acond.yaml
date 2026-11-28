@@ -177,6 +177,10 @@ views:
                     name: Proč TČ topí
                   - entity: input_boolean.podlahovka_dole_automatika
                     name: Automatika
+                  - entity: binary_sensor.podlahovka_obyvak_vytopen
+                    name: Obývák vytopen
+                  - entity: binary_sensor.acond_obeh_cerpadlo_okruh_1
+                    name: Oběhové čerpadlo
                   - entity: binary_sensor.podlahovka_dole_zavrit
                     name: Požadavek zavřít
                   - entity: binary_sensor.podlahovka_kuchyn_zavreno

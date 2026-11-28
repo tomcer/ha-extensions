@@ -13,7 +13,8 @@
 # obývák (termostat Acondu, okruh 1) je vytopený → open space se přetápí.
 #
 # S1 = PLATNÁ žádaná dle časového programu Acondu (web R3120), fallback Modbus T_set_indoor1.
-# Logika: zavřít když T1 ≥ S1 + `zavrit_od` (−0,1) trvá `prodleva` min; otevřít když
+# Zavřít = automatika ∧ obývák vytopen ∧ čerpadlo okruhu 1 běží (po zastavení čerpadla 3 min → otevřít).
+# Obývák vytopen: když T1 ≥ S1 + `zavrit_od` (−0,1) trvá `prodleva` min; otevřít když
 # T1 ≤ S1 + `otevrit_pod` (−0,3). Mezi prahy drží stav. (upraveno 2026-11-28 podle dat)
 # WATCHDOG: relé se spíná flash-on pulzem 300 s, automatizace ho obnovuje každou minutu.
 # Když HA neběží / visí / nedosáhne modul → relé do 5 min odpadne → NO hlavice OTEVŘOU.
@@ -74,18 +75,17 @@ command_line:
 
 template:
   - binary_sensor:
-      # Požadovaný stav: on = kuchyň + obývák ZAVŘÍT
-      - name: "Podlahovka dole zavřít"
-        unique_id: podlahovka_dole_zavrit
-        icon: mdi:valve-closed
+      # Obývák vytopen (hystereze nad PLATNOU žádanou): on = obývák teplo nepotřebuje
+      - name: "Podlahovka obývák vytopen"
+        unique_id: podlahovka_obyvak_vytopen
+        icon: mdi:sofa
         delay_on: "{{ {'minutes': states('input_number.podlahovka_dole_prodleva') | int(5)} }}"
         state: >
           {% set t = states('sensor.acond_teplota_v_mistnosti') %}
           {% set s = states('sensor.acond_teplota_v_mistnosti_platna') if is_number(states('sensor.acond_teplota_v_mistnosti_platna')) else states('sensor.acond_teplota_v_mistnosti_pozadovana') %}
           {% set zc = states('input_number.podlahovka_dole_zavrit_od') | float(-0.1) %}
           {% set zo = [states('input_number.podlahovka_dole_otevrit_pod') | float(-0.3), zc - 0.1] | min %}
-          {% if not is_state('input_boolean.podlahovka_dole_automatika', 'on')
-                or not is_number(t) or not is_number(s) %}
+          {% if not is_number(t) or not is_number(s) %}
             false
           {% elif t | float >= s | float + zc - 0.001 %}
             true
@@ -98,6 +98,19 @@ template:
           t1: "{{ states('sensor.acond_teplota_v_mistnosti') }}"
           s1_nastavena: "{{ states('sensor.acond_teplota_v_mistnosti_pozadovana') }}"
           s1_platna: "{{ states('sensor.acond_teplota_v_mistnosti_platna') }}"
+
+      # Požadovaný stav: on = kuchyň + obývák ZAVŘÍT. Jen když jede oběhové čerpadlo
+      # (bez průtoku není co zavírat → hlavice zbytečně pod proudem). Uživatel 2026-11-28.
+      # delay_off 3 min: krátká zastávka čerpadla nerozjede hlavice.
+      - name: "Podlahovka dole zavřít"
+        unique_id: podlahovka_dole_zavrit
+        icon: mdi:valve-closed
+        delay_off:
+          minutes: 3
+        state: >
+          {{ is_state('input_boolean.podlahovka_dole_automatika', 'on')
+             and is_state('binary_sensor.podlahovka_obyvak_vytopen', 'on')
+             and is_state('binary_sensor.acond_obeh_cerpadlo_okruh_1', 'on') }}
 
       # Skutečný stav z modulu (NO hlavice: relé 1 = zavřeno)
       - name: "Podlahovka kuchyň zavřeno"
