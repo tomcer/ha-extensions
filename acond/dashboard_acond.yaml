@@ -137,18 +137,18 @@ views:
                 cards:
                   - type: gauge
                     entity: sensor.acond_tuv_aktualni
-                    name: TUV
-                    min: 20
+                    name: TUV (dole v zásobníku)
+                    min: 15
                     max: 60
                     needle: true
                     segments:
-                      - from: 20
+                      - from: 15
                         color: "#2196F3"
                       - from: 35
-                        color: "#4CAF50"
-                      - from: 45
                         color: "#FF9800"
-                      - from: 55
+                      - from: 45
+                        color: "#4CAF50"
+                      - from: 56
                         color: "#F44336"
                   - type: entities
                     entities:
@@ -163,6 +163,21 @@ views:
                         name: Časový plán
                       - entity: input_boolean.acond_dhw_boost
                         name: Boost
+
+          - type: history-graph
+            title: TUV — 48 h
+            hours_to_show: 48
+            entities:
+              - entity: sensor.acond_tuv_aktualni
+                name: TUV dole (řízení TČ)
+              - entity: sensor.lk3_tuv_vystup
+                name: TUV výstup (LK3)
+              - entity: sensor.lk3_tuv_cirkulace
+                name: Cirkulace (LK3)
+              - entity: sensor.acond_tuv_pozadovana
+                name: Žádaná
+              - entity: binary_sensor.acond_ohrev_tuv
+                name: Ohřev
 
           # =====================================================================
           # PODLAHOVKA DOLE — zavírání kuchyň + obývák (podlahovka/ package)
