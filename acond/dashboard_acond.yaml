@@ -183,8 +183,10 @@ views:
                     name: Kuchyň zavřená (CH1)
                   - entity: binary_sensor.podlahovka_obyvak_zavreno
                     name: Obývák zavřený (CH2)
-                  - entity: input_number.podlahovka_dole_hystereze
-                    name: Zavřít nad žádanou o
+                  - entity: input_number.podlahovka_dole_zavrit_od
+                    name: Zavřít od (žádaná +)
+                  - entity: input_number.podlahovka_dole_otevrit_pod
+                    name: Otevřít pod (žádaná +)
                   - entity: input_number.podlahovka_dole_prodleva
                     name: Prodleva zavření
                   - entity: sensor.podlahovka_dole_rele

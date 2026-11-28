@@ -12,7 +12,8 @@
 # Proč: Acond má 1 fyzický okruh; virtuální okruh 2 (horní patro) spouští TČ, i když
 # obývák (termostat Acondu, okruh 1) je vytopený → open space se přetápí.
 #
-# Logika: zavřít když T1 ≥ S1 + hystereze trvá `prodleva` min; otevřít když T1 ≤ S1.
+# Logika: zavřít když T1 ≥ S1 + `zavrit_od` (−0,1) trvá `prodleva` min; otevřít když
+# T1 ≤ S1 + `otevrit_pod` (−0,3). Mezi prahy drží stav. (upraveno 2026-11-28 podle dat)
 # WATCHDOG: relé se spíná flash-on pulzem 300 s, automatizace ho obnovuje každou minutu.
 # Když HA neběží / visí / nedosáhne modul → relé do 5 min odpadne → NO hlavice OTEVŘOU.
 # =============================================================================
@@ -28,13 +29,23 @@ input_boolean:
     icon: mdi:check-decagram-outline
 
 input_number:
-  podlahovka_dole_hystereze:
-    name: "Podlahovka dole — zavřít nad S1 o"
-    min: 0
+  # Prahy jako OFFSET od žádané teploty Acondu (S1). Data 14.–28. 11.: Acond startuje kvůli
+  # okruhu 1 až při T1 ≈ S1 − 0,3…0,5 → při S1 − 0,1 obývák teplo nepotřebuje.
+  podlahovka_dole_zavrit_od:
+    name: "Podlahovka dole — zavřít od (S1 +)"
+    min: -1
     max: 1
     step: 0.1
     unit_of_measurement: "°C"
-    icon: mdi:thermometer-plus
+    icon: mdi:thermometer-chevron-up
+    mode: box
+  podlahovka_dole_otevrit_pod:
+    name: "Podlahovka dole — otevřít pod (S1 +)"
+    min: -1.5
+    max: 0.5
+    step: 0.1
+    unit_of_measurement: "°C"
+    icon: mdi:thermometer-chevron-down
     mode: box
   podlahovka_dole_prodleva:
     name: "Podlahovka dole — prodleva zavření"
@@ -70,13 +81,14 @@ template:
         state: >
           {% set t = states('sensor.acond_teplota_v_mistnosti') %}
           {% set s = states('sensor.acond_teplota_v_mistnosti_pozadovana') %}
-          {% set h = states('input_number.podlahovka_dole_hystereze') | float(0.2) %}
+          {% set zc = states('input_number.podlahovka_dole_zavrit_od') | float(-0.1) %}
+          {% set zo = [states('input_number.podlahovka_dole_otevrit_pod') | float(-0.3), zc - 0.1] | min %}
           {% if not is_state('input_boolean.podlahovka_dole_automatika', 'on')
                 or not is_number(t) or not is_number(s) %}
             false
-          {% elif t | float >= s | float + h - 0.001 %}
+          {% elif t | float >= s | float + zc - 0.001 %}
             true
-          {% elif t | float <= s | float %}
+          {% elif t | float <= s | float + zo + 0.001 %}
             false
           {% else %}
             {{ this.state == 'on' }}
@@ -98,7 +110,8 @@ template:
         state: "{{ state_attr('sensor.podlahovka_dole_rele', 'ch2') | int(0) == 1 }}"
 
   - sensor:
-      # Proč Acond topí. „jen okruh 2“ = TČ běží, ale obývák (okruh 1) je nad žádanou.
+      # Proč Acond topí. „jen okruh 2“ = TČ běží, ale obývák je nad prahem zavření (vytopeno).
+      # Pozor: AcondTherm = ekviterm s korekcí místností → přibližný ukazatel, ne poptávka okruhu.
       - name: "Acond důvod topení"
         unique_id: acond_duvod_topeni
         icon: mdi:help-circle-outline
@@ -106,7 +119,8 @@ template:
           {% set run = is_state('binary_sensor.acond_tc_v_chodu', 'on') %}
           {% set t = states('sensor.acond_teplota_v_mistnosti') %}
           {% set s = states('sensor.acond_teplota_v_mistnosti_pozadovana') %}
-          {% set warm = is_number(t) and is_number(s) and t | float > s | float %}
+          {% set zc = states('input_number.podlahovka_dole_zavrit_od') | float(-0.1) %}
+          {% set warm = is_number(t) and is_number(s) and t | float >= s | float + zc - 0.001 %}
           {% if run and is_state('binary_sensor.acond_ohrev_tuv', 'on') %}
             TUV
           {% elif run %}
