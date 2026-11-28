@@ -165,6 +165,62 @@ views:
                         name: Boost
 
           # =====================================================================
+          # PODLAHOVKA DOLE — zavírání kuchyň + obývák (podlahovka/ package)
+          # =====================================================================
+          - type: horizontal-stack
+            cards:
+              - type: entities
+                title: Podlahovka dole
+                show_header_toggle: false
+                entities:
+                  - entity: sensor.acond_duvod_topeni
+                    name: Proč TČ topí
+                  - entity: input_boolean.podlahovka_dole_automatika
+                    name: Automatika
+                  - entity: binary_sensor.podlahovka_dole_zavrit
+                    name: Požadavek zavřít
+                  - entity: binary_sensor.podlahovka_kuchyn_zavreno
+                    name: Kuchyň zavřená (CH1)
+                  - entity: binary_sensor.podlahovka_obyvak_zavreno
+                    name: Obývák zavřený (CH2)
+                  - entity: input_number.podlahovka_dole_hystereze
+                    name: Zavřít nad žádanou o
+                  - entity: input_number.podlahovka_dole_prodleva
+                    name: Prodleva zavření
+                  - entity: sensor.podlahovka_dole_rele
+                    name: Relé CH1–8
+
+              - type: entities
+                title: Dnes
+                show_header_toggle: false
+                entities:
+                  - entity: sensor.acond_chod_dnes
+                    name: TČ v chodu
+                  - entity: sensor.acond_jen_okruh_2_dnes
+                    name: Topí jen kvůli okruhu 2
+                  - entity: sensor.podlahovka_obyvak_zavreno_dnes
+                    name: Obývák zavřený
+                  - entity: sensor.acond_spotreba_den
+                    name: Spotřeba TČ
+
+          - type: history-graph
+            title: Okruhy — 24 h
+            hours_to_show: 24
+            entities:
+              - entity: sensor.acond_teplota_v_mistnosti
+                name: Obývák (okruh 1)
+              - entity: sensor.acond_teplota_v_mistnosti_pozadovana
+                name: Obývák žádaná
+              - entity: sensor.temp_okruh_2_temperature
+                name: Kuba (okruh 2)
+              - entity: sensor.acond_teplota_mistnost_2_pozadovana
+                name: Okruh 2 žádaná
+              - entity: sensor.acond_duvod_topeni
+                name: Proč topí
+              - entity: binary_sensor.podlahovka_obyvak_zavreno
+                name: Obývák zavřený
+
+          # =====================================================================
           # SPODNÍ ŘADA - Signály + Diagnostika
           # =====================================================================
           - type: horizontal-stack

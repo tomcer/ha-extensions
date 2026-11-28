@@ -1,0 +1,36 @@
+# Podlahovka — řízení smyček přes Waveshare relé
+
+Fáze 1 (2026-11-28): dolní rozdělovač, zavírání **kuchyň + obývák**, když Acond topí jen kvůli
+virtuálnímu okruhu 2 (horní patro). Spec: `docs/superpowers/specs/2026-11-28-podlahovka-dole-faze1-design.md`.
+
+## Soubory
+- `podlahovka_dole_package.yaml` → `/config/packages/podlahovka_dole.yaml` (helpery, logika, data, automatizace)
+- `scripts/ws_relay.py` → `/config/scripts/ws_relay.py` — jediný kanál k modulu (RTU over TCP, stdlib)
+- `scripts/ws_relay.conf.example` → na HA `/config/scripts/ws_relay.conf` (HOST/PORT/SLAVE, není v repu)
+- `scripts/test_ws_relay.sh` — živý test, sahá **jen na CH8**: `CONF=… ./scripts/test_ws_relay.sh`
+- `deploy.sh` — scp + `ha core check` (restart jen při nové integraci)
+- Dashboard: sekce „Podlahovka dole“ v `acond/dashboard_acond.yaml` (= `/config/dashboard_technika.yaml`)
+
+## Kanály (dolní modul)
+| CH | smyčka | hlavice | relé ON | řízeno |
+|---|---|---|---|---|
+| 1 | Kuchyň | NO | zavřeno | ano |
+| 2 | Obývák střed + kraj | NO | zavřeno | ano |
+| 3 | Pracovna | NC | otevřeno | ne |
+| 4 | Pokoj hosté | NC | otevřeno | ne |
+| 5–8 | – | – | – | – |
+Neřízené (vždy otevřené): koupelna, šatna+zádveří, WC+chodba, prádelna. Dílna má vlastní termostat.
+
+## Logika
+- Zavřít: `T1 ≥ S1 + hystereze` (výchozí 0,2 °C) trvá `prodleva` (5 min). Otevřít: `T1 ≤ S1`.
+  T1/S1 = termostat Acondu v obýváku → nikdy nezavře, když okruh 1 chce teplo.
+- **Watchdog:** relé se spíná flash-on pulzem 300 s (FC5 na 0x0200+ch), automatizace obnovuje
+  každou minutu. HA neběží → do 5 min odpadne → NO hlavice otevřou.
+- Modul nezvládá souběžná TCP spojení → `ws_relay.py` serializuje volání zámkem v /tmp.
+- Automatika off / T1 nebo S1 nevalidní → otevřít.
+
+## Data
+`sensor.acond_duvod_topeni` (TUV / jen okruh 2 / okruh 1 / HDO blokace / neběží, atribut `zdroj`),
+0/1 senzory se `state_class: measurement` (trvalé hodinové statistiky), denní `history_stats`
+a `utility_meter.acond_spotreba_den`. Signál čerpadla 2 (jen nastavení v Acondu) se použije po
+zapnutí `input_boolean.acond_p2_signal_validovan`.
