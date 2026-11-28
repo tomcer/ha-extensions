@@ -12,6 +12,7 @@
 # Proč: Acond má 1 fyzický okruh; virtuální okruh 2 (horní patro) spouští TČ, i když
 # obývák (termostat Acondu, okruh 1) je vytopený → open space se přetápí.
 #
+# S1 = PLATNÁ žádaná dle časového programu Acondu (web R3120), fallback Modbus T_set_indoor1.
 # Logika: zavřít když T1 ≥ S1 + `zavrit_od` (−0,1) trvá `prodleva` min; otevřít když
 # T1 ≤ S1 + `otevrit_pod` (−0,3). Mezi prahy drží stav. (upraveno 2026-11-28 podle dat)
 # WATCHDOG: relé se spíná flash-on pulzem 300 s, automatizace ho obnovuje každou minutu.
@@ -80,7 +81,7 @@ template:
         delay_on: "{{ {'minutes': states('input_number.podlahovka_dole_prodleva') | int(5)} }}"
         state: >
           {% set t = states('sensor.acond_teplota_v_mistnosti') %}
-          {% set s = states('sensor.acond_teplota_v_mistnosti_pozadovana') %}
+          {% set s = states('sensor.acond_teplota_v_mistnosti_platna') if is_number(states('sensor.acond_teplota_v_mistnosti_platna')) else states('sensor.acond_teplota_v_mistnosti_pozadovana') %}
           {% set zc = states('input_number.podlahovka_dole_zavrit_od') | float(-0.1) %}
           {% set zo = [states('input_number.podlahovka_dole_otevrit_pod') | float(-0.3), zc - 0.1] | min %}
           {% if not is_state('input_boolean.podlahovka_dole_automatika', 'on')
@@ -95,7 +96,8 @@ template:
           {% endif %}
         attributes:
           t1: "{{ states('sensor.acond_teplota_v_mistnosti') }}"
-          s1: "{{ states('sensor.acond_teplota_v_mistnosti_pozadovana') }}"
+          s1_nastavena: "{{ states('sensor.acond_teplota_v_mistnosti_pozadovana') }}"
+          s1_platna: "{{ states('sensor.acond_teplota_v_mistnosti_platna') }}"
 
       # Skutečný stav z modulu (NO hlavice: relé 1 = zavřeno)
       - name: "Podlahovka kuchyň zavřeno"
@@ -110,6 +112,27 @@ template:
         state: "{{ state_attr('sensor.podlahovka_dole_rele', 'ch2') | int(0) == 1 }}"
 
   - sensor:
+      # PLATNÁ žádaná teplota (časový program Acondu) z web polleru (R3120 / R3148, á 5 min).
+      # Modbus T_set_indoor1/2 dává jen ručně NASTAVENOU hodnotu. Starší než 15 min → unavailable.
+      - name: "Acond Teplota v místnosti platná"
+        unique_id: acond_room_temp_setpoint_effective
+        device_class: temperature
+        unit_of_measurement: "°C"
+        state_class: measurement
+        availability: >
+          {{ is_number(state_attr('sensor.acond_web_poller', 's1_eff'))
+             and (now() - states.sensor.acond_web_poller.last_updated).total_seconds() < 900 }}
+        state: "{{ state_attr('sensor.acond_web_poller', 's1_eff') | float }}"
+      - name: "Acond Teplota místnost 2 platná"
+        unique_id: acond_room_temp_2_setpoint_effective
+        device_class: temperature
+        unit_of_measurement: "°C"
+        state_class: measurement
+        availability: >
+          {{ is_number(state_attr('sensor.acond_web_poller', 's2_eff'))
+             and (now() - states.sensor.acond_web_poller.last_updated).total_seconds() < 900 }}
+        state: "{{ state_attr('sensor.acond_web_poller', 's2_eff') | float }}"
+
       # Proč Acond topí. „jen okruh 2“ = TČ běží, ale obývák je nad prahem zavření (vytopeno).
       # Pozor: AcondTherm = ekviterm s korekcí místností → přibližný ukazatel, ne poptávka okruhu.
       - name: "Acond důvod topení"
@@ -118,7 +141,7 @@ template:
         state: >
           {% set run = is_state('binary_sensor.acond_tc_v_chodu', 'on') %}
           {% set t = states('sensor.acond_teplota_v_mistnosti') %}
-          {% set s = states('sensor.acond_teplota_v_mistnosti_pozadovana') %}
+          {% set s = states('sensor.acond_teplota_v_mistnosti_platna') if is_number(states('sensor.acond_teplota_v_mistnosti_platna')) else states('sensor.acond_teplota_v_mistnosti_pozadovana') %}
           {% set zc = states('input_number.podlahovka_dole_zavrit_od') | float(-0.1) %}
           {% set warm = is_number(t) and is_number(s) and t | float >= s | float + zc - 0.001 %}
           {% if run and is_state('binary_sensor.acond_ohrev_tuv', 'on') %}

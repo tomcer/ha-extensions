@@ -27,3 +27,5 @@
       - temp_output
       - night_from
       - night_to
+      - s1_eff
+      - s2_eff

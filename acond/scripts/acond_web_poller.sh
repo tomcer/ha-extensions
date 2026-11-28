@@ -72,6 +72,12 @@ TEMP_OUTPUT=$(extract_val "$PAGE49" "__R1808_REAL_.1f")
 NIGHT_FROM=$(extract_val "$PAGE49" "__R862_TIME_Thh:mm")
 NIGHT_TO=$(extract_val "$PAGE49" "__R866_TIME_Thh:mm")
 
+# Žádané teploty — trojice (nastavená / aktuální / PLATNÁ dle časového programu), ověřeno 2026-11-28:
+#   okruh 1: R190 / R3112 / R3120    okruh 2: R1852 / R3144 / R3148    TUV: R815 / R3124 / R3128
+# Modbus T_set_indoor1/2 vrací jen NASTAVENOU hodnotu, ne platnou z programu.
+S1_EFF=$(extract_val "$PAGE49" "__R3120_REAL_.1f")
+S2_EFF=$(extract_val "$PAGE49" "__R3148_REAL_.1f")
+
 # Timestamp
 TIMESTAMP=$(date -Iseconds 2>/dev/null || date +%Y-%m-%dT%H:%M:%S)
 
@@ -86,6 +92,8 @@ cat > "$OUTPUT_FILE" << ENDJSON
   "night_setback": ${NIGHT_SETBACK_RAW:-null},
   "temp_output": ${TEMP_OUTPUT:-null},
   "night_from": "${NIGHT_FROM:-}",
-  "night_to": "${NIGHT_TO:-}"
+  "night_to": "${NIGHT_TO:-}",
+  "s1_eff": ${S1_EFF:-null},
+  "s2_eff": ${S2_EFF:-null}
 }
 ENDJSON
