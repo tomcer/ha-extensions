@@ -1,0 +1,229 @@
+# =============================================================================
+# Podlahovka DOLE — fáze 1: zavírání kuchyně + obýváku, sběr dat (HA package)
+# Deploy: ./podlahovka/deploy.sh → /config/packages/podlahovka_dole.yaml
+# Spec: docs/superpowers/specs/2026-11-28-podlahovka-dole-faze1-design.md
+#
+# Waveshare Modbus POE ETH Relay (B) v dolním rozvaděči, přes /config/scripts/ws_relay.py
+# (host v /config/scripts/ws_relay.conf). Ovládáme JEN:
+#   CH1 = Kuchyň (NO hlavice)         relé ON = ZAVŘENO
+#   CH2 = Obývák střed + kraj (NO)    relé ON = ZAVŘENO
+# CH3 Pracovna (NC), CH4 Pokoj hosté (NC) — fáze 1 nesahá (relé off = zavřeno).
+#
+# Proč: Acond má 1 fyzický okruh; virtuální okruh 2 (horní patro) spouští TČ, i když
+# obývák (termostat Acondu, okruh 1) je vytopený → open space se přetápí.
+#
+# Logika: zavřít když T1 ≥ S1 + hystereze trvá `prodleva` min; otevřít když T1 ≤ S1.
+# WATCHDOG: relé se spíná flash-on pulzem 300 s, automatizace ho obnovuje každou minutu.
+# Když HA neběží / visí / nedosáhne modul → relé do 5 min odpadne → NO hlavice OTEVŘOU.
+# =============================================================================
+
+input_boolean:
+  podlahovka_dole_automatika:
+    name: "Podlahovka dole — automatika"
+    icon: mdi:heating-coil
+  acond_p2_signal_validovan:
+    # Zapnout až ověříme, že bit „čerpadlo okruh 2“ (jen signalizace v Acondu) odpovídá
+    # poptávce horního patra. Do té doby se důvod topení odvozuje z teplot.
+    name: "Acond P2 signál validován"
+    icon: mdi:check-decagram-outline
+
+input_number:
+  podlahovka_dole_hystereze:
+    name: "Podlahovka dole — zavřít nad S1 o"
+    min: 0
+    max: 1
+    step: 0.1
+    unit_of_measurement: "°C"
+    icon: mdi:thermometer-plus
+    mode: box
+  podlahovka_dole_prodleva:
+    name: "Podlahovka dole — prodleva zavření"
+    min: 0
+    max: 30
+    step: 1
+    unit_of_measurement: "min"
+    icon: mdi:timer-sand
+    mode: box
+
+shell_command:
+  podlahovka_dole_pulse: "python3 /config/scripts/ws_relay.py pulse {{ ch }} {{ sec }}"
+  podlahovka_dole_off: "python3 /config/scripts/ws_relay.py off {{ ch }}"
+
+command_line:
+  - sensor:
+      name: "Podlahovka dole relé"
+      unique_id: podlahovka_dole_rele
+      icon: mdi:electric-switch
+      command: "python3 /config/scripts/ws_relay.py status"
+      value_template: "{{ value_json.coils }}"
+      json_attributes: [ch1, ch2, ch3, ch4, ch5, ch6, ch7, ch8, di]
+      scan_interval: 60
+      command_timeout: 15
+
+template:
+  - binary_sensor:
+      # Požadovaný stav: on = kuchyň + obývák ZAVŘÍT
+      - name: "Podlahovka dole zavřít"
+        unique_id: podlahovka_dole_zavrit
+        icon: mdi:valve-closed
+        delay_on: "{{ {'minutes': states('input_number.podlahovka_dole_prodleva') | int(5)} }}"
+        state: >
+          {% set t = states('sensor.acond_teplota_v_mistnosti') %}
+          {% set s = states('sensor.acond_teplota_v_mistnosti_pozadovana') %}
+          {% set h = states('input_number.podlahovka_dole_hystereze') | float(0.2) %}
+          {% if not is_state('input_boolean.podlahovka_dole_automatika', 'on')
+                or not is_number(t) or not is_number(s) %}
+            false
+          {% elif t | float >= s | float + h - 0.001 %}
+            true
+          {% elif t | float <= s | float %}
+            false
+          {% else %}
+            {{ this.state == 'on' }}
+          {% endif %}
+        attributes:
+          t1: "{{ states('sensor.acond_teplota_v_mistnosti') }}"
+          s1: "{{ states('sensor.acond_teplota_v_mistnosti_pozadovana') }}"
+
+      # Skutečný stav z modulu (NO hlavice: relé 1 = zavřeno)
+      - name: "Podlahovka kuchyň zavřeno"
+        unique_id: podlahovka_kuchyn_zavreno
+        icon: mdi:valve
+        availability: "{{ state_attr('sensor.podlahovka_dole_rele', 'ch1') is not none }}"
+        state: "{{ state_attr('sensor.podlahovka_dole_rele', 'ch1') | int(0) == 1 }}"
+      - name: "Podlahovka obývák zavřeno"
+        unique_id: podlahovka_obyvak_zavreno
+        icon: mdi:valve
+        availability: "{{ state_attr('sensor.podlahovka_dole_rele', 'ch2') is not none }}"
+        state: "{{ state_attr('sensor.podlahovka_dole_rele', 'ch2') | int(0) == 1 }}"
+
+  - sensor:
+      # Proč Acond topí. „jen okruh 2“ = TČ běží, ale obývák (okruh 1) je nad žádanou.
+      - name: "Acond důvod topení"
+        unique_id: acond_duvod_topeni
+        icon: mdi:help-circle-outline
+        state: >
+          {% set run = is_state('binary_sensor.acond_tc_v_chodu', 'on') %}
+          {% set t = states('sensor.acond_teplota_v_mistnosti') %}
+          {% set s = states('sensor.acond_teplota_v_mistnosti_pozadovana') %}
+          {% set warm = is_number(t) and is_number(s) and t | float > s | float %}
+          {% if run and is_state('binary_sensor.acond_ohrev_tuv', 'on') %}
+            TUV
+          {% elif run %}
+            {% if is_state('input_boolean.acond_p2_signal_validovan', 'on') %}
+              {{ 'jen okruh 2' if is_state('binary_sensor.acond_obeh_cerpadlo_okruh_2', 'on') and warm else 'okruh 1' }}
+            {% else %}
+              {{ 'jen okruh 2' if warm else 'okruh 1' }}
+            {% endif %}
+          {% elif is_state('binary_sensor.acond_hdo_blokace', 'on') %}
+            HDO blokace
+          {% else %}
+            neběží
+          {% endif %}
+        attributes:
+          zdroj: "{{ 'p2' if is_state('input_boolean.acond_p2_signal_validovan', 'on') else 'teploty' }}"
+
+      # Číselné 0/1 → trvalé hodinové statistiky (průměr = podíl času)
+      - name: "Podlahovka obývák zavřeno num"
+        unique_id: podlahovka_obyvak_zavreno_num
+        state_class: measurement
+        icon: mdi:valve
+        availability: "{{ has_value('binary_sensor.podlahovka_obyvak_zavreno') }}"
+        state: "{{ 1 if is_state('binary_sensor.podlahovka_obyvak_zavreno', 'on') else 0 }}"
+      - name: "Acond v chodu num"
+        unique_id: acond_v_chodu_num
+        state_class: measurement
+        icon: mdi:heat-pump-outline
+        availability: "{{ has_value('binary_sensor.acond_tc_v_chodu') }}"
+        state: "{{ 1 if is_state('binary_sensor.acond_tc_v_chodu', 'on') else 0 }}"
+      - name: "Acond čerpadlo 1 num"
+        unique_id: acond_cerpadlo_1_num
+        state_class: measurement
+        icon: mdi:pump
+        availability: "{{ has_value('binary_sensor.acond_obeh_cerpadlo_okruh_1') }}"
+        state: "{{ 1 if is_state('binary_sensor.acond_obeh_cerpadlo_okruh_1', 'on') else 0 }}"
+      - name: "Acond čerpadlo 2 num"
+        unique_id: acond_cerpadlo_2_num
+        state_class: measurement
+        icon: mdi:pump
+        availability: "{{ has_value('binary_sensor.acond_obeh_cerpadlo_okruh_2') }}"
+        state: "{{ 1 if is_state('binary_sensor.acond_obeh_cerpadlo_okruh_2', 'on') else 0 }}"
+      - name: "Acond jen okruh 2 num"
+        unique_id: acond_jen_okruh_2_num
+        state_class: measurement
+        icon: mdi:home-floor-1
+        availability: "{{ has_value('sensor.acond_duvod_topeni') }}"
+        state: "{{ 1 if is_state('sensor.acond_duvod_topeni', 'jen okruh 2') else 0 }}"
+
+sensor:
+  - platform: history_stats
+    name: "Acond chod dnes"
+    unique_id: acond_chod_dnes
+    entity_id: binary_sensor.acond_tc_v_chodu
+    state: "on"
+    type: time
+    start: "{{ today_at() }}"
+    end: "{{ now() }}"
+  - platform: history_stats
+    name: "Acond jen okruh 2 dnes"
+    unique_id: acond_jen_okruh_2_dnes
+    entity_id: sensor.acond_duvod_topeni
+    state: "jen okruh 2"
+    type: time
+    start: "{{ today_at() }}"
+    end: "{{ now() }}"
+  - platform: history_stats
+    name: "Podlahovka obývák zavřeno dnes"
+    unique_id: podlahovka_obyvak_zavreno_dnes
+    entity_id: binary_sensor.podlahovka_obyvak_zavreno
+    state: "on"
+    type: time
+    start: "{{ today_at() }}"
+    end: "{{ now() }}"
+
+utility_meter:
+  acond_spotreba_den:
+    name: "Acond spotřeba den"
+    unique_id: acond_spotreba_den
+    source: sensor.acond_spotreba_celkova
+    cycle: daily
+
+automation:
+  - id: podlahovka_dole_sync
+    alias: "Podlahovka dole - sync relé (watchdog pulz)"
+    description: >
+      Zavřít = obnovit flash-on pulz 300 s na CH1+CH2 (každou minutu); jinak vypnout.
+      Výpadek HA → pulz doběhne → NO hlavice otevřou.
+    mode: queued
+    max: 3
+    trigger:
+      - platform: state
+        entity_id: binary_sensor.podlahovka_dole_zavrit
+      - platform: time_pattern
+        minutes: "/1"
+      - platform: homeassistant
+        event: start
+    action:
+      - choose:
+          - conditions:
+              - condition: state
+                entity_id: binary_sensor.podlahovka_dole_zavrit
+                state: "on"
+            sequence:
+              - service: shell_command.podlahovka_dole_pulse
+                data: { ch: 1, sec: 300 }
+                continue_on_error: true
+              - service: shell_command.podlahovka_dole_pulse
+                data: { ch: 2, sec: 300 }
+                continue_on_error: true
+        default:
+          - service: shell_command.podlahovka_dole_off
+            data: { ch: 1 }
+            continue_on_error: true
+          - service: shell_command.podlahovka_dole_off
+            data: { ch: 2 }
+            continue_on_error: true
+      - service: homeassistant.update_entity
+        target:
+          entity_id: sensor.podlahovka_dole_rele
+        continue_on_error: true

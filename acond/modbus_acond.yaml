@@ -161,6 +161,20 @@
       precision: 1
       scan_interval: 120
 
+    # Požadovaná teplota okruhu 2 (virtuální okruh, horní patro) — pro analýzu podlahovky.
+    # unique_id navazuje na existující registry entitu sensor.acond_teplota_mistnost_2_pozadovana
+    - name: "Acond Teplota místnost 2 požadovaná"
+      unique_id: acond_room_temp_2_setpoint
+      address: 2             # 30003 T_set_indoor2
+      slave: 2
+      input_type: input
+      data_type: int16
+      scale: 0.1
+      device_class: temperature
+      unit_of_measurement: "°C"
+      precision: 1
+      scan_interval: 120
+
     - name: "Acond Teplota zpátečky požadovaná"
       unique_id: acond_water_back_setpoint
       address: 7             # 30008 T_set_water_back
