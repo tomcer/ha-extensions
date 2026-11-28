@@ -6,7 +6,66 @@
 #   Tlačítko koupelna dolní (SNZB-01 / WB01), Žebřík koupelna dolní (ZBMINI),
 #   TH Koupelna dolní (SNZB-02 / TH01), Ventilátor koupelna dolní (ZBMINI).
 # Chování převzaté z eWeLink scény: 1× stisk = žebřík na 1 h, 2× stisk = žebřík vypnout.
+# Ventilátor: ruční tlačítko u vypínače (elektrické) + vlastní doběhový časovač ve ventilátoru.
+#   ZBMINI = POJISTKA při vysoké vlhkosti (někdo zapomněl zapnout). Práh relativně k běžné
+#   vlhkosti (medián 24 h): zapnout ≥ běžná + 12 % (a ≥ 65 %) 2 min, vypnout ≤ běžná + 5 %
+#   5 min, max 90 min. Bez mediánu fallback 70 / 62 %.
 # =============================================================================
+
+input_number:
+  koupelna_dolni_vlhkost_narust_zap:
+    name: "Koupelna dolní — ventilátor zapnout při nárůstu o"
+    min: 5
+    max: 30
+    step: 1
+    unit_of_measurement: "%"
+    icon: mdi:water-percent-alert
+    mode: box
+  koupelna_dolni_vlhkost_narust_vyp:
+    name: "Koupelna dolní — ventilátor vypnout pod nárůstem"
+    min: 0
+    max: 20
+    step: 1
+    unit_of_measurement: "%"
+    icon: mdi:water-percent
+    mode: box
+
+sensor:
+  - platform: statistics
+    name: "Koupelna dolní vlhkost běžná"
+    unique_id: koupelna_dolni_vlhkost_bezna
+    entity_id: sensor.th_koupelna_dolni_humidity
+    state_characteristic: median
+    max_age:
+      hours: 24
+    sampling_size: 2000
+    precision: 1
+
+template:
+  - binary_sensor:
+      - name: "Koupelna dolní vlhko"
+        unique_id: koupelna_dolni_vlhko
+        device_class: moisture
+        delay_on: { minutes: 2 }
+        delay_off: { minutes: 5 }
+        state: >
+          {% set h = states('sensor.th_koupelna_dolni_humidity') %}
+          {% set b = states('sensor.koupelna_dolni_vlhkost_bezna') %}
+          {% set up = states('input_number.koupelna_dolni_vlhkost_narust_zap') | float(12) %}
+          {% set dn = states('input_number.koupelna_dolni_vlhkost_narust_vyp') | float(5) %}
+          {% if not is_number(h) %}
+            false
+          {% else %}
+            {% set on_th = [b | float + up, 65] | max if is_number(b) else 70 %}
+            {% set off_th = b | float + dn if is_number(b) else 62 %}
+            {% if h | float >= on_th %} true
+            {% elif h | float <= off_th %} false
+            {% else %} {{ this.state == 'on' }}
+            {% endif %}
+          {% endif %}
+        attributes:
+          vlhkost: "{{ states('sensor.th_koupelna_dolni_humidity') }}"
+          bezna: "{{ states('sensor.koupelna_dolni_vlhkost_bezna') }}"
 
 timer:
   zebrik_koupelna_dolni:
@@ -53,6 +112,27 @@ automation:
     action:
       - service: switch.turn_off
         target: { entity_id: switch.zebrik_koupelna_dolni }
+
+  - id: koupelna_dolni_ventilator_vlhkost
+    alias: "Koupelna dolní - ventilátor při vysoké vlhkosti (pojistka)"
+    mode: restart
+    trigger:
+      - platform: state
+        entity_id: binary_sensor.koupelna_dolni_vlhko
+        to: "on"
+        id: "on"
+      - platform: state
+        entity_id: binary_sensor.koupelna_dolni_vlhko
+        to: "off"
+        id: "off"
+      - platform: state
+        entity_id: switch.ventilator_koupelna_dolni
+        to: "on"
+        for: { minutes: 90 }
+        id: max
+    action:
+      - service: "switch.turn_{{ 'on' if trigger.id == 'on' else 'off' }}"
+        target: { entity_id: switch.ventilator_koupelna_dolni }
 
   - id: koupelna_dolni_zebrik_rucne_vypnut
     alias: "Koupelna dolní - žebřík ručně vypnut → zrušit doběh"
