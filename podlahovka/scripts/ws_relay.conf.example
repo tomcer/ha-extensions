@@ -1,0 +1,4 @@
+# Waveshare Modbus POE ETH Relay (B) — kopírovat na HA jako /config/scripts/ws_relay.conf
+HOST=192.168.x.x
+PORT=4196
+SLAVE=1
