@@ -22,7 +22,7 @@ virtuálnímu okruhu 2 (horní patro). Spec: `docs/superpowers/specs/2026-11-28-
 Neřízené (vždy otevřené): koupelna, šatna+zádveří, WC+chodba, prádelna. Dílna má vlastní termostat.
 
 ## Logika
-- Zavřít: `T1 ≥ S1 + zavrit_od` (−0,1 °C) trvá `prodleva` (5 min). Otevřít: `T1 ≤ S1 + otevrit_pod` (−0,3 °C).
+- Zavřít: `T1 ≥ S1 + zavrit_od` (−0,1 °C) trvá `prodleva` (5 min). Otevřít: `T1 ≤ S1 + otevrit_pod` (−0,2 °C; do 29. 11. 2026 −0,3 — dole ráno klesalo na 20,7).
   T1/S1 = termostat Acondu v obýváku. Data 14.–28. 11.: Acond startuje kvůli okruhu 1 až při
   T1 ≈ S1 − 0,3…0,5; regulace AcondTherm = ekviterm s korekcí místností.
 - **Watchdog:** relé se spíná flash-on pulzem 300 s (FC5 na 0x0200+ch), automatizace obnovuje
