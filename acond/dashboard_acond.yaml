@@ -236,6 +236,8 @@ views:
                 name: Kuba (okruh 2)
               - entity: sensor.acond_teplota_mistnost_2_pozadovana
                 name: Okruh 2 žádaná
+              - entity: sensor.th_pokoj_hoste_temperature
+                name: Pokoj hosté (CH4 NC, zavřeno)
               - entity: sensor.acond_duvod_topeni
                 name: Proč topí
               - entity: binary_sensor.podlahovka_obyvak_zavreno
