@@ -99,6 +99,13 @@ template:
           teplota: "{{ states('sensor.th_pokoj_hoste_temperature') }}"
           zadana: "{{ states('sensor.pokoj_hoste_zadana') }}"
 
+      # Skutečný stav z modulu (NC hlavice: relé CH4 = 1 → OTEVŘENO)
+      - name: "Pokoj hosté otevřeno"
+        unique_id: pokoj_hoste_otevreno
+        icon: mdi:valve-open
+        availability: "{{ state_attr('sensor.podlahovka_dole_rele', 'ch4') is not none }}"
+        state: "{{ state_attr('sensor.podlahovka_dole_rele', 'ch4') | int(0) == 1 }}"
+
 automation:
   - id: pokoj_hoste_sync
     alias: "Pokoj hosté - sync relé CH4 (watchdog pulz)"
