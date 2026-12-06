@@ -48,7 +48,8 @@ Verze 1 je jen časový program žádané (plán v Acondu vypnutý, HA zapisuje 
 | Režim | Kdy | Žádaná |
 |---|---|---|
 | `rano` | ranní okno | **40 °C** |
-| `ohrev` | 2 cykly přes den | **50 °C** |
+| `ohrev` | cyklus 1 (odpoledne) | **50 °C** |
+| `vecer` | cyklus 2 (po koupání dětí 19–20:30) | **40 °C** |
 | `klid` | mimo okna | **25 °C**: prakticky neohřívá, jen pojistka při úplně vyprázdněné nádrži |
 
 - Okna jsou nastavitelná (`input_datetime`), Po–Pá jinak než So–Ne, a mimo VT.

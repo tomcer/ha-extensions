@@ -6,7 +6,9 @@
 # Princip: časový plán TUV v Acondu VYPNUTÝ (R805.3 = 0, přes web), HA zapisuje
 # žádanou TUV přes Modbus (holding 40005 = slave 2, addr 4, ×10) podle režimu:
 #   rano  = ranní okno            → input_number.tuv_teplota_rano   (40 °C)
-#   ohrev = 2 cykly přes den       → input_number.tuv_teplota_ohrev  (50 °C)
+#   ohrev = cyklus 1 (odpoledne)    → input_number.tuv_teplota_ohrev  (50 °C)
+#   vecer = cyklus 2 (po koupání dětí 19–20:30, na sprchu dospělých)
+#                                  → input_number.tuv_teplota_vecer  (40 °C)
 #   boost = Mimořádný ohřev        → jako ohrev, do konce ohřevu
 #   klid  = mimo okna              → input_number.tuv_teplota_klid   (25 °C, pojistka)
 # Okna Po–Pá / So–Ne v input_datetime (nastavit mimo VT/HDO).
@@ -38,6 +40,14 @@ input_number:
     step: 1
     unit_of_measurement: "°C"
     icon: mdi:water-boiler
+    mode: box
+  tuv_teplota_vecer:
+    name: "TUV — večerní cyklus na"
+    min: 25
+    max: 55
+    step: 1
+    unit_of_measurement: "°C"
+    icon: mdi:weather-night
     mode: box
   tuv_teplota_klid:
     name: "TUV — mimo okna (pojistka)"
@@ -76,6 +86,7 @@ template:
           - input_boolean.acond_dhw_boost
           - input_number.tuv_teplota_rano
           - input_number.tuv_teplota_ohrev
+          - input_number.tuv_teplota_vecer
           - input_number.tuv_teplota_klid
           - input_datetime.tuv_po_rano_od
           - input_datetime.tuv_po_rano_do
@@ -99,7 +110,8 @@ template:
           {% macro v(n) %}{{ states('input_datetime.tuv_' ~ p ~ '_' ~ n) }}{% endmacro %}
           {% macro inw(n) %}{{ v(n ~ '_od') <= t < v(n ~ '_do') }}{% endmacro %}
           {% if is_state('input_boolean.acond_dhw_boost', 'on') %}boost
-          {% elif inw('c1') == 'True' or inw('c2') == 'True' %}ohrev
+          {% elif inw('c1') == 'True' %}ohrev
+          {% elif inw('c2') == 'True' %}vecer
           {% elif inw('rano') == 'True' %}rano
           {% else %}klid{% endif %}
         attributes:
@@ -108,8 +120,10 @@ template:
             {% set t = now().strftime('%H:%M:%S') %}
             {% macro v(n) %}{{ states('input_datetime.tuv_' ~ p ~ '_' ~ n) }}{% endmacro %}
             {% macro inw(n) %}{{ v(n ~ '_od') <= t < v(n ~ '_do') }}{% endmacro %}
-            {% if is_state('input_boolean.acond_dhw_boost', 'on') or inw('c1') == 'True' or inw('c2') == 'True' %}
+            {% if is_state('input_boolean.acond_dhw_boost', 'on') or inw('c1') == 'True' %}
               {{ states('input_number.tuv_teplota_ohrev') | float(50) }}
+            {% elif inw('c2') == 'True' %}
+              {{ states('input_number.tuv_teplota_vecer') | float(40) }}
             {% elif inw('rano') == 'True' %}
               {{ states('input_number.tuv_teplota_rano') | float(40) }}
             {% else %}

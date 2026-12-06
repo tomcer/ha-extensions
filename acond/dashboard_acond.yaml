@@ -208,7 +208,9 @@ views:
                   - entity: input_number.tuv_teplota_rano
                     name: Ráno na
                   - entity: input_number.tuv_teplota_ohrev
-                    name: Cykly na
+                    name: Cyklus 1 na
+                  - entity: input_number.tuv_teplota_vecer
+                    name: Cyklus 2 (večer) na
                   - entity: input_number.tuv_teplota_klid
                     name: Mimo okna
               - type: entities
