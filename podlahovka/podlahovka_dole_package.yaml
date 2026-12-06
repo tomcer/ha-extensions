@@ -266,6 +266,13 @@ automation:
               - service: shell_command.podlahovka_dole_pulse
                 data: { ch: 2, sec: 300 }
                 continue_on_error: true
+          # unavailable/unknown (reload šablon, restart) → nic neměnit; pulz sám doběhne
+          #   za 300 s, když stav nevrátí → relé necvakají při každém reloadu
+          - conditions:
+              - condition: template
+                value_template: "{{ states('binary_sensor.podlahovka_dole_zavrit') not in ['on', 'off'] }}"
+            sequence:
+              - stop: "stav neznámý — relé beze změny"
         default:
           - service: shell_command.podlahovka_dole_off
             data: { ch: 1 }
