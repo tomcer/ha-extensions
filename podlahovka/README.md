@@ -35,3 +35,10 @@ Neřízené (vždy otevřené): koupelna, šatna+zádveří, WC+chodba, prádeln
 0/1 senzory se `state_class: measurement` (trvalé hodinové statistiky), denní `history_stats`
 a `utility_meter.acond_spotreba_den`. Signál čerpadla 2 (jen nastavení v Acondu) se použije po
 zapnutí `input_boolean.acond_p2_signal_validovan`.
+
+## Pokoj pro hosty — termostat (od 2026-12-06)
+
+`pokoj_hoste_package.yaml` → `/config/packages/pokoj_hoste.yaml`. Smyčka CH4 (hlavice NC) se otevírá podle
+`sensor.th_pokoj_hoste_temperature`: 07:00 21,5 °C · 15:00 20 °C · 21:00 19 °C (noc/minimum), hystereze
+otevřít ≤ žádaná − 0,2, zavřít ≥ žádaná. Watchdog pulz 300 s jako u CH1/CH2 — výpadek HA = smyčka zavřená.
+Teplo jde jen když TČ topí (pokoj si o topení u Acondu neřekne).

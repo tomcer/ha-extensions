@@ -291,6 +291,28 @@ views:
                     name: Prodleva zavření
                   - entity: sensor.podlahovka_dole_rele
                     name: Relé CH1–8
+                  - type: section
+                    label: Pokoj pro hosty (CH4 NC)
+                  - entity: input_boolean.pokoj_hoste_automatika
+                    name: Termostat
+                  - entity: sensor.th_pokoj_hoste_temperature
+                    name: Teplota
+                  - entity: sensor.pokoj_hoste_zadana
+                    name: Žádaná
+                  - entity: binary_sensor.pokoj_hoste_topit
+                    name: Topit (CH4 otevřeno)
+                  - entity: input_number.pokoj_hoste_teplota_den
+                    name: Den
+                  - entity: input_datetime.pokoj_hoste_den_od
+                    name: Den od
+                  - entity: input_number.pokoj_hoste_teplota_odpoledne
+                    name: Odpoledne
+                  - entity: input_datetime.pokoj_hoste_odpoledne_od
+                    name: Odpoledne od
+                  - entity: input_number.pokoj_hoste_teplota_noc
+                    name: Noc
+                  - entity: input_datetime.pokoj_hoste_noc_od
+                    name: Noc od
 
               - type: entities
                 title: Dnes
@@ -318,7 +340,9 @@ views:
               - entity: sensor.acond_teplota_mistnost_2_pozadovana
                 name: Okruh 2 žádaná
               - entity: sensor.th_pokoj_hoste_temperature
-                name: Pokoj hosté (CH4 NC, zavřeno)
+                name: Pokoj hosté
+              - entity: sensor.pokoj_hoste_zadana
+                name: Pokoj hosté žádaná
               - entity: sensor.acond_duvod_topeni
                 name: Proč topí
               - entity: binary_sensor.podlahovka_obyvak_zavreno

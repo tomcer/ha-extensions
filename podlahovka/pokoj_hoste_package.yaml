@@ -1,0 +1,135 @@
+# =============================================================================
+# Pokoj pro hosty — termostat smyčky (dolní rozdělovač, Waveshare CH4, hlavice NC)
+# Nasazení: /config/packages/pokoj_hoste.yaml  (vyžaduje podlahovka_dole: shell_command
+#           podlahovka_dole_pulse/off + /config/scripts/ws_relay.py)
+#
+# Rozvrh žádané (nastavitelný):
+#   od 07:00  21,5 °C   (den)
+#   od 15:00  20,0 °C   (odpoledne)
+#   od 21:00  19,0 °C   (noc — minimum / útlum)
+# Čidlo: sensor.th_pokoj_hoste_temperature (SNZB-02D, Z2M).
+# Hystereze: otevřít při T ≤ žádaná − 0,2; zavřít při T ≥ žádaná.
+#
+# Hlavice NC: CH4 sepnuto = OTEVŘENO. Watchdog jako u podlahovky: flash-on pulz
+# 300 s obnovovaný každou minutu → výpadek HA = pulz doběhne = smyčka se ZAVŘE
+# (stejný stav jako před zavedením termostatu).
+# Pozn.: teplo do smyčky jde jen když teče topná voda (TČ topí pro okruh 1/2) —
+# pokoj sám si o topení u Acondu neřekne.
+# =============================================================================
+
+input_boolean:
+  pokoj_hoste_automatika:
+    name: "Pokoj hosté — termostat"
+    icon: mdi:thermostat-auto
+
+input_number:
+  pokoj_hoste_teplota_den:
+    name: "Pokoj hosté — den"
+    min: 15
+    max: 24
+    step: 0.5
+    unit_of_measurement: "°C"
+    icon: mdi:white-balance-sunny
+    mode: box
+  pokoj_hoste_teplota_odpoledne:
+    name: "Pokoj hosté — odpoledne"
+    min: 15
+    max: 24
+    step: 0.5
+    unit_of_measurement: "°C"
+    icon: mdi:weather-sunset
+    mode: box
+  pokoj_hoste_teplota_noc:
+    name: "Pokoj hosté — noc"
+    min: 15
+    max: 24
+    step: 0.5
+    unit_of_measurement: "°C"
+    icon: mdi:weather-night
+    mode: box
+
+input_datetime:
+  pokoj_hoste_den_od: { name: "Pokoj hosté — den od", has_date: false, has_time: true }
+  pokoj_hoste_odpoledne_od: { name: "Pokoj hosté — odpoledne od", has_date: false, has_time: true }
+  pokoj_hoste_noc_od: { name: "Pokoj hosté — noc od", has_date: false, has_time: true }
+
+template:
+  - trigger:
+      - platform: time_pattern
+        minutes: "/1"
+      - platform: homeassistant
+        event: start
+      - platform: event
+        event_type: event_template_reloaded
+      - platform: state
+        entity_id:
+          - input_number.pokoj_hoste_teplota_den
+          - input_number.pokoj_hoste_teplota_odpoledne
+          - input_number.pokoj_hoste_teplota_noc
+          - input_datetime.pokoj_hoste_den_od
+          - input_datetime.pokoj_hoste_odpoledne_od
+          - input_datetime.pokoj_hoste_noc_od
+    sensor:
+      - name: "Pokoj hosté žádaná"
+        unique_id: pokoj_hoste_zadana
+        unit_of_measurement: "°C"
+        device_class: temperature
+        icon: mdi:thermometer-check
+        state: >
+          {% set t = now().strftime('%H:%M:%S') %}
+          {% set d = states('input_datetime.pokoj_hoste_den_od') %}
+          {% set o = states('input_datetime.pokoj_hoste_odpoledne_od') %}
+          {% set n = states('input_datetime.pokoj_hoste_noc_od') %}
+          {% if d <= t < o %}{{ states('input_number.pokoj_hoste_teplota_den') | float(21.5) }}
+          {% elif o <= t < n %}{{ states('input_number.pokoj_hoste_teplota_odpoledne') | float(20) }}
+          {% else %}{{ states('input_number.pokoj_hoste_teplota_noc') | float(19) }}{% endif %}
+
+  - binary_sensor:
+      - name: "Pokoj hosté topit"
+        unique_id: pokoj_hoste_topit
+        icon: mdi:radiator
+        state: >
+          {% set tt = states('sensor.th_pokoj_hoste_temperature') %}
+          {% set s = states('sensor.pokoj_hoste_zadana') %}
+          {% if not is_number(tt) or not is_number(s) %}false
+          {% elif tt | float <= s | float - 0.2 %}true
+          {% elif tt | float >= s | float %}false
+          {% else %}{{ this.state == 'on' }}{% endif %}
+        attributes:
+          teplota: "{{ states('sensor.th_pokoj_hoste_temperature') }}"
+          zadana: "{{ states('sensor.pokoj_hoste_zadana') }}"
+
+automation:
+  - id: pokoj_hoste_sync
+    alias: "Pokoj hosté - sync relé CH4 (watchdog pulz)"
+    description: >
+      Topit + termostat zapnutý = obnovit flash-on pulz 300 s na CH4 (NC hlavice → otevřeno)
+      každou minutu; jinak CH4 vypnout (zavřeno). Výpadek HA → pulz doběhne → zavřeno.
+    mode: queued
+    max: 3
+    trigger:
+      - platform: state
+        entity_id:
+          - binary_sensor.pokoj_hoste_topit
+          - input_boolean.pokoj_hoste_automatika
+      - platform: time_pattern
+        minutes: "/1"
+      - platform: homeassistant
+        event: start
+    action:
+      - choose:
+          - conditions:
+              - condition: state
+                entity_id: input_boolean.pokoj_hoste_automatika
+                state: "on"
+              - condition: state
+                entity_id: binary_sensor.pokoj_hoste_topit
+                state: "on"
+            sequence:
+              - service: shell_command.podlahovka_dole_pulse
+                data: { ch: 4, sec: 300 }
+                continue_on_error: true
+        default:
+          - service: shell_command.podlahovka_dole_off
+            data: { ch: 4 }
+            continue_on_error: true
