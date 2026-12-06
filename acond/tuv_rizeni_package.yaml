@@ -6,7 +6,9 @@
 # Princip: časový plán TUV v Acondu VYPNUTÝ (R805.3 = 0, přes web), HA zapisuje
 # žádanou TUV přes Modbus (holding 40005 = slave 2, addr 4, ×10) podle režimu:
 #   rano  = ranní okno            → input_number.tuv_teplota_rano   (40 °C)
-#   ohrev = cyklus 1 (odpoledne)    → input_number.tuv_teplota_ohrev  (50 °C)
+#   ohrev = cyklus 1 (odpoledne) a cyklus 3 (příprava na koupání dětí 19–20:30)
+#                                  → input_number.tuv_teplota_ohrev  (50 °C)
+#           (cyklus 3 jen Po–Pá; So–Ne pokrývá cyklus 1 14–17, VT 17:30–18:30 → So–Ne c3 prázdný od=do)
 #   vecer = cyklus 2 (po koupání dětí 19–20:30, na sprchu dospělých)
 #                                  → input_number.tuv_teplota_vecer  (40 °C)
 #   boost = Mimořádný ohřev        → jako ohrev, do konce ohřevu
@@ -66,12 +68,16 @@ input_datetime:
   tuv_po_c1_do: { name: "TUV Po–Pá cyklus 1 do", has_date: false, has_time: true }
   tuv_po_c2_od: { name: "TUV Po–Pá cyklus 2 od", has_date: false, has_time: true }
   tuv_po_c2_do: { name: "TUV Po–Pá cyklus 2 do", has_date: false, has_time: true }
+  tuv_po_c3_od: { name: "TUV Po–Pá cyklus 3 od", has_date: false, has_time: true }
+  tuv_po_c3_do: { name: "TUV Po–Pá cyklus 3 do", has_date: false, has_time: true }
   tuv_so_rano_od: { name: "TUV So–Ne ráno od", has_date: false, has_time: true }
   tuv_so_rano_do: { name: "TUV So–Ne ráno do", has_date: false, has_time: true }
   tuv_so_c1_od: { name: "TUV So–Ne cyklus 1 od", has_date: false, has_time: true }
   tuv_so_c1_do: { name: "TUV So–Ne cyklus 1 do", has_date: false, has_time: true }
   tuv_so_c2_od: { name: "TUV So–Ne cyklus 2 od", has_date: false, has_time: true }
   tuv_so_c2_do: { name: "TUV So–Ne cyklus 2 do", has_date: false, has_time: true }
+  tuv_so_c3_od: { name: "TUV So–Ne cyklus 3 od", has_date: false, has_time: true }
+  tuv_so_c3_do: { name: "TUV So–Ne cyklus 3 do", has_date: false, has_time: true }
 
 template:
   - trigger:
@@ -94,12 +100,16 @@ template:
           - input_datetime.tuv_po_c1_do
           - input_datetime.tuv_po_c2_od
           - input_datetime.tuv_po_c2_do
+          - input_datetime.tuv_po_c3_od
+          - input_datetime.tuv_po_c3_do
           - input_datetime.tuv_so_rano_od
           - input_datetime.tuv_so_rano_do
           - input_datetime.tuv_so_c1_od
           - input_datetime.tuv_so_c1_do
           - input_datetime.tuv_so_c2_od
           - input_datetime.tuv_so_c2_do
+          - input_datetime.tuv_so_c3_od
+          - input_datetime.tuv_so_c3_do
     sensor:
       - name: "TUV režim"
         unique_id: tuv_rezim
@@ -110,7 +120,7 @@ template:
           {% macro v(n) %}{{ states('input_datetime.tuv_' ~ p ~ '_' ~ n) }}{% endmacro %}
           {% macro inw(n) %}{{ v(n ~ '_od') <= t < v(n ~ '_do') }}{% endmacro %}
           {% if is_state('input_boolean.acond_dhw_boost', 'on') %}boost
-          {% elif inw('c1') == 'True' %}ohrev
+          {% elif inw('c1') == 'True' or inw('c3') == 'True' %}ohrev
           {% elif inw('c2') == 'True' %}vecer
           {% elif inw('rano') == 'True' %}rano
           {% else %}klid{% endif %}
@@ -120,7 +130,7 @@ template:
             {% set t = now().strftime('%H:%M:%S') %}
             {% macro v(n) %}{{ states('input_datetime.tuv_' ~ p ~ '_' ~ n) }}{% endmacro %}
             {% macro inw(n) %}{{ v(n ~ '_od') <= t < v(n ~ '_do') }}{% endmacro %}
-            {% if is_state('input_boolean.acond_dhw_boost', 'on') or inw('c1') == 'True' %}
+            {% if is_state('input_boolean.acond_dhw_boost', 'on') or inw('c1') == 'True' or inw('c3') == 'True' %}
               {{ states('input_number.tuv_teplota_ohrev') | float(50) }}
             {% elif inw('c2') == 'True' %}
               {{ states('input_number.tuv_teplota_vecer') | float(40) }}
@@ -132,7 +142,7 @@ template:
           rozvrh: >
             {% set p = 'so' if now().weekday() >= 5 else 'po' %}
             {% macro v(n) %}{{ states('input_datetime.tuv_' ~ p ~ '_' ~ n)[:5] }}{% endmacro %}
-            ráno {{ v('rano_od') }}–{{ v('rano_do') }}, {{ v('c1_od') }}–{{ v('c1_do') }}, {{ v('c2_od') }}–{{ v('c2_do') }}
+            ráno {{ v('rano_od') }}–{{ v('rano_do') }}, {{ v('c1_od') }}–{{ v('c1_do') }}{% if v('c3_od') != v('c3_do') %}, {{ v('c3_od') }}–{{ v('c3_do') }}{% endif %}, večer {{ v('c2_od') }}–{{ v('c2_do') }}
 
 automation:
   # --- Zápis žádané do Acondu (Modbus) ---

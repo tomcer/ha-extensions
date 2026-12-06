@@ -231,6 +231,10 @@ views:
                     name: Cyklus 2 od
                   - entity: input_datetime.tuv_po_c2_do
                     name: Cyklus 2 do
+                  - entity: input_datetime.tuv_po_c3_od
+                    name: Cyklus 3 od
+                  - entity: input_datetime.tuv_po_c3_do
+                    name: Cyklus 3 do
                   - type: section
                     label: So–Ne
                   - entity: input_datetime.tuv_so_rano_od
@@ -245,6 +249,10 @@ views:
                     name: Cyklus 2 od
                   - entity: input_datetime.tuv_so_c2_do
                     name: Cyklus 2 do
+                  - entity: input_datetime.tuv_so_c3_od
+                    name: Cyklus 3 od
+                  - entity: input_datetime.tuv_so_c3_do
+                    name: Cyklus 3 do
 
           # =====================================================================
           # PODLAHOVKA DOLE — zavírání kuchyň + obývák (podlahovka/ package)
