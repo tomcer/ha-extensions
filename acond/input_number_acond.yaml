@@ -26,8 +26,9 @@ acond_room_temp_2_target:
 acond_dhw_temp_target:
   # 2026-11-29: uživatel zvýšil žádanou TUV v Acondu na 50 °C (nedostatek teplé vody).
   # Původní max 46 dle Modbus dokumentace (T_set_TUV max 460) → sync slideru padal na chybě rozsahu.
+  # 2026-12-06: min 20 — řízení TUV z HA (tuv_rizeni) zapisuje i 25 °C (klid), sync slideru nesmí padat.
   name: "Acond Požadovaná teplota TUV"
-  min: 35
+  min: 20
   max: 55
   step: 1
   unit_of_measurement: "°C"

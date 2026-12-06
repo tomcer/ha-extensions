@@ -178,6 +178,71 @@ views:
                 name: Žádaná
               - entity: binary_sensor.acond_ohrev_tuv
                 name: Ohřev
+              - entity: sensor.tuv_rezim
+                name: Režim (HA)
+
+          # =====================================================================
+          # ŘÍZENÍ TUV z HA (acond/tuv_rizeni_package.yaml)
+          # =====================================================================
+          - type: horizontal-stack
+            cards:
+              - type: entities
+                title: Řízení TUV
+                show_header_toggle: false
+                entities:
+                  - entity: input_boolean.tuv_rizeni_ha
+                    name: Řídí HA
+                  - entity: sensor.tuv_rezim
+                    name: Režim
+                  - type: attribute
+                    entity: sensor.tuv_rezim
+                    attribute: zadana
+                    name: Žádaná podle režimu
+                    suffix: "°C"
+                  - entity: sensor.acond_tuv_pozadovana
+                    name: Žádaná v Acondu
+                  - type: attribute
+                    entity: sensor.tuv_rezim
+                    attribute: rozvrh
+                    name: Dnešní okna
+                  - entity: input_number.tuv_teplota_rano
+                    name: Ráno na
+                  - entity: input_number.tuv_teplota_ohrev
+                    name: Cykly na
+                  - entity: input_number.tuv_teplota_klid
+                    name: Mimo okna
+              - type: entities
+                title: Okna TUV
+                show_header_toggle: false
+                entities:
+                  - type: section
+                    label: Po–Pá
+                  - entity: input_datetime.tuv_po_rano_od
+                    name: Ráno od
+                  - entity: input_datetime.tuv_po_rano_do
+                    name: Ráno do
+                  - entity: input_datetime.tuv_po_c1_od
+                    name: Cyklus 1 od
+                  - entity: input_datetime.tuv_po_c1_do
+                    name: Cyklus 1 do
+                  - entity: input_datetime.tuv_po_c2_od
+                    name: Cyklus 2 od
+                  - entity: input_datetime.tuv_po_c2_do
+                    name: Cyklus 2 do
+                  - type: section
+                    label: So–Ne
+                  - entity: input_datetime.tuv_so_rano_od
+                    name: Ráno od
+                  - entity: input_datetime.tuv_so_rano_do
+                    name: Ráno do
+                  - entity: input_datetime.tuv_so_c1_od
+                    name: Cyklus 1 od
+                  - entity: input_datetime.tuv_so_c1_do
+                    name: Cyklus 1 do
+                  - entity: input_datetime.tuv_so_c2_od
+                    name: Cyklus 2 od
+                  - entity: input_datetime.tuv_so_c2_do
+                    name: Cyklus 2 do
 
           # =====================================================================
           # PODLAHOVKA DOLE — zavírání kuchyň + obývák (podlahovka/ package)

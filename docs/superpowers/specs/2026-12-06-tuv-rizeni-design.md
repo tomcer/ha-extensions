@@ -39,7 +39,25 @@ Stav: **návrh k odsouhlasení** (2026-12-06). Budeme ho za provozu přizpůsobo
 | **B (vybráno)** | Plán v Acondu **trvale vypnutý**, HA mění **žádanou teplotu** podle režimu | Acond vždy drží aspoň minimum. Jemné řízení. Jde přes Modbus. | Je potřeba změřit hysterezi Acondu. |
 | C | Nechat Acond a jen upravit jeho okna | nic se nestaví | Neřeší ohřev uprostřed sprchy. Nejde optimalizovat. |
 
-## Návrh (varianta B)
+## Verze 1 — zjednodušená (rozhodnutí uživatele 2026-12-06)
+
+Hlídání minima a detekce odběru **počkají na 2–3 čidla v boxu**. Spodní čidlo samo stav nádrže zkresluje, protože po sprše je dole studeno, i když je nahoře horká voda.
+
+Verze 1 je jen časový program žádané (plán v Acondu vypnutý, HA zapisuje přes Modbus):
+
+| Režim | Kdy | Žádaná |
+|---|---|---|
+| `rano` | ranní okno | **40 °C** |
+| `ohrev` | 2 cykly přes den | **50 °C** |
+| `klid` | mimo okna | **25 °C**: prakticky neohřívá, jen pojistka při úplně vyprázdněné nádrži |
+
+- Okna jsou nastavitelná (`input_datetime`), Po–Pá jinak než So–Ne, a mimo VT.
+- Zápis při změně režimu a navíc každých 30 min.
+- Výpadek HA: zůstane poslední hodnota. Rizikem je `klid` 25 °C, proto HA pošle upozornění, když bude dole déle než 6 h pod 25 °C. Záloha: zapnout zpět plán Acondu (R805.3 = 1).
+
+Pokračování (minimum, detekce odběru) podle níže uvedeného návrhu, až budou čidla.
+
+## Návrh (varianta B) — cílový stav
 
 ### Režimy a žádané teploty
 

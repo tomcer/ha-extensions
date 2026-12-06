@@ -122,6 +122,11 @@
     - platform: state
       entity_id: input_boolean.acond_dhw_boost
       to: "on"
+  condition:
+    # Při řízení TUV z HA (tuv_rizeni package) řeší boost tuv_rizeni_boost
+    - condition: state
+      entity_id: input_boolean.tuv_rizeni_ha
+      state: "off"
   action:
     # Vypneme TUV časový plán přes HTTP POST (není v Modbus protokolu)
     - service: shell_command.acond_dhw_schedule_off
@@ -148,6 +153,10 @@
     - platform: state
       entity_id: input_boolean.acond_dhw_boost
       to: "off"
+  condition:
+    - condition: state
+      entity_id: input_boolean.tuv_rizeni_ha
+      state: "off"
   action:
     - service: shell_command.acond_dhw_schedule_on
 

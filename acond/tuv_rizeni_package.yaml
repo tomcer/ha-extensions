@@ -1,0 +1,254 @@
+# =============================================================================
+# Řízení ohřevu TUV z HA — verze 1 (časový program žádané)
+# Nasazení: /config/packages/tuv_rizeni.yaml
+# Návrh: docs/superpowers/specs/2026-12-06-tuv-rizeni-design.md
+#
+# Princip: časový plán TUV v Acondu VYPNUTÝ (R805.3 = 0, přes web), HA zapisuje
+# žádanou TUV přes Modbus (holding 40005 = slave 2, addr 4, ×10) podle režimu:
+#   rano  = ranní okno            → input_number.tuv_teplota_rano   (40 °C)
+#   ohrev = 2 cykly přes den       → input_number.tuv_teplota_ohrev  (50 °C)
+#   boost = Mimořádný ohřev        → jako ohrev, do konce ohřevu
+#   klid  = mimo okna              → input_number.tuv_teplota_klid   (25 °C, pojistka)
+# Okna Po–Pá / So–Ne v input_datetime (nastavit mimo VT/HDO).
+#
+# input_boolean.tuv_rizeni_ha = hlavní vypínač:
+#   ON  → vypne plán Acondu, HA zapisuje žádanou (při změně + každých 30 min)
+#   OFF → zapne zpět plán Acondu a vrátí žádanou na teplotu "ohrev"
+# sensor.tuv_rezim se počítá vždy (i při OFF = „stín“, co by HA dělalo).
+# =============================================================================
+
+input_boolean:
+  tuv_rizeni_ha:
+    name: "TUV — řízení z HA"
+    icon: mdi:water-boiler-auto
+
+input_number:
+  tuv_teplota_rano:
+    name: "TUV — ranní ohřev na"
+    min: 25
+    max: 55
+    step: 1
+    unit_of_measurement: "°C"
+    icon: mdi:weather-sunset-up
+    mode: box
+  tuv_teplota_ohrev:
+    name: "TUV — ohřev (cykly) na"
+    min: 35
+    max: 55
+    step: 1
+    unit_of_measurement: "°C"
+    icon: mdi:water-boiler
+    mode: box
+  tuv_teplota_klid:
+    name: "TUV — mimo okna (pojistka)"
+    min: 20
+    max: 45
+    step: 1
+    unit_of_measurement: "°C"
+    icon: mdi:water-boiler-off
+    mode: box
+
+# Okna — bez `initial`, hodnoty se nastaví jednou přes API a přežijí restart.
+input_datetime:
+  tuv_po_rano_od: { name: "TUV Po–Pá ráno od", has_date: false, has_time: true }
+  tuv_po_rano_do: { name: "TUV Po–Pá ráno do", has_date: false, has_time: true }
+  tuv_po_c1_od: { name: "TUV Po–Pá cyklus 1 od", has_date: false, has_time: true }
+  tuv_po_c1_do: { name: "TUV Po–Pá cyklus 1 do", has_date: false, has_time: true }
+  tuv_po_c2_od: { name: "TUV Po–Pá cyklus 2 od", has_date: false, has_time: true }
+  tuv_po_c2_do: { name: "TUV Po–Pá cyklus 2 do", has_date: false, has_time: true }
+  tuv_so_rano_od: { name: "TUV So–Ne ráno od", has_date: false, has_time: true }
+  tuv_so_rano_do: { name: "TUV So–Ne ráno do", has_date: false, has_time: true }
+  tuv_so_c1_od: { name: "TUV So–Ne cyklus 1 od", has_date: false, has_time: true }
+  tuv_so_c1_do: { name: "TUV So–Ne cyklus 1 do", has_date: false, has_time: true }
+  tuv_so_c2_od: { name: "TUV So–Ne cyklus 2 od", has_date: false, has_time: true }
+  tuv_so_c2_do: { name: "TUV So–Ne cyklus 2 do", has_date: false, has_time: true }
+
+template:
+  - trigger:
+      - platform: time_pattern
+        minutes: "/1"
+      - platform: homeassistant
+        event: start
+      - platform: event
+        event_type: event_template_reloaded
+      - platform: state
+        entity_id:
+          - input_boolean.acond_dhw_boost
+          - input_number.tuv_teplota_rano
+          - input_number.tuv_teplota_ohrev
+          - input_number.tuv_teplota_klid
+          - input_datetime.tuv_po_rano_od
+          - input_datetime.tuv_po_rano_do
+          - input_datetime.tuv_po_c1_od
+          - input_datetime.tuv_po_c1_do
+          - input_datetime.tuv_po_c2_od
+          - input_datetime.tuv_po_c2_do
+          - input_datetime.tuv_so_rano_od
+          - input_datetime.tuv_so_rano_do
+          - input_datetime.tuv_so_c1_od
+          - input_datetime.tuv_so_c1_do
+          - input_datetime.tuv_so_c2_od
+          - input_datetime.tuv_so_c2_do
+    sensor:
+      - name: "TUV režim"
+        unique_id: tuv_rezim
+        icon: mdi:calendar-clock
+        state: >
+          {% set p = 'so' if now().weekday() >= 5 else 'po' %}
+          {% set t = now().strftime('%H:%M:%S') %}
+          {% macro v(n) %}{{ states('input_datetime.tuv_' ~ p ~ '_' ~ n) }}{% endmacro %}
+          {% macro inw(n) %}{{ v(n ~ '_od') <= t < v(n ~ '_do') }}{% endmacro %}
+          {% if is_state('input_boolean.acond_dhw_boost', 'on') %}boost
+          {% elif inw('c1') == 'True' or inw('c2') == 'True' %}ohrev
+          {% elif inw('rano') == 'True' %}rano
+          {% else %}klid{% endif %}
+        attributes:
+          zadana: >
+            {% set p = 'so' if now().weekday() >= 5 else 'po' %}
+            {% set t = now().strftime('%H:%M:%S') %}
+            {% macro v(n) %}{{ states('input_datetime.tuv_' ~ p ~ '_' ~ n) }}{% endmacro %}
+            {% macro inw(n) %}{{ v(n ~ '_od') <= t < v(n ~ '_do') }}{% endmacro %}
+            {% if is_state('input_boolean.acond_dhw_boost', 'on') or inw('c1') == 'True' or inw('c2') == 'True' %}
+              {{ states('input_number.tuv_teplota_ohrev') | float(50) }}
+            {% elif inw('rano') == 'True' %}
+              {{ states('input_number.tuv_teplota_rano') | float(40) }}
+            {% else %}
+              {{ states('input_number.tuv_teplota_klid') | float(25) }}
+            {% endif %}
+          rozvrh: >
+            {% set p = 'so' if now().weekday() >= 5 else 'po' %}
+            {% macro v(n) %}{{ states('input_datetime.tuv_' ~ p ~ '_' ~ n)[:5] }}{% endmacro %}
+            ráno {{ v('rano_od') }}–{{ v('rano_do') }}, {{ v('c1_od') }}–{{ v('c1_do') }}, {{ v('c2_od') }}–{{ v('c2_do') }}
+
+automation:
+  # --- Zápis žádané do Acondu (Modbus) ---
+  - id: tuv_rizeni_zapis
+    alias: "TUV řízení - zápis žádané do Acondu"
+    mode: queued
+    max: 3
+    trigger:
+      - platform: state
+        entity_id: sensor.tuv_rezim
+        attribute: zadana
+      - platform: state
+        entity_id: sensor.tuv_rezim
+      - platform: time_pattern
+        minutes: "/30"
+      - platform: homeassistant
+        event: start
+      - platform: state
+        entity_id: input_boolean.tuv_rizeni_ha
+        to: "on"
+    condition:
+      - condition: state
+        entity_id: input_boolean.tuv_rizeni_ha
+        state: "on"
+      - condition: template
+        value_template: "{{ state_attr('sensor.tuv_rezim', 'zadana') | is_number }}"
+    action:
+      - service: modbus.write_register
+        data:
+          hub: acond
+          slave: 2
+          address: 4
+          value: "{{ (state_attr('sensor.tuv_rezim', 'zadana') | float * 10) | int }}"
+
+  # --- Hlavní vypínač ON: vypnout plán TUV v Acondu ---
+  - id: tuv_rizeni_zapnuto
+    alias: "TUV řízení - zapnuto (vypnout plán Acondu)"
+    trigger:
+      - platform: state
+        entity_id: input_boolean.tuv_rizeni_ha
+        to: "on"
+    action:
+      - service: shell_command.acond_dhw_schedule_off
+      - service: logbook.log
+        data:
+          name: "TUV řízení"
+          message: "zapnuto — plán Acondu vypnut, žádanou řídí HA"
+
+  # --- Hlavní vypínač OFF: vrátit Acondu jeho plán + žádanou "ohrev" ---
+  - id: tuv_rizeni_vypnuto
+    alias: "TUV řízení - vypnuto (vrátit plán Acondu)"
+    trigger:
+      - platform: state
+        entity_id: input_boolean.tuv_rizeni_ha
+        from: "on"
+        to: "off"
+    action:
+      - service: modbus.write_register
+        data:
+          hub: acond
+          slave: 2
+          address: 4
+          value: "{{ (states('input_number.tuv_teplota_ohrev') | float(50) * 10) | int }}"
+      - service: shell_command.acond_dhw_schedule_on
+      - service: logbook.log
+        data:
+          name: "TUV řízení"
+          message: "vypnuto — plán Acondu zapnut, žádaná {{ states('input_number.tuv_teplota_ohrev') }} °C"
+
+  # --- Hlídání: plán v Acondu se nesmí zapnout, když řídí HA ---
+  #     sensor.acond_web_poller attr tuv_heating_enabled = R805.3 (plán TUV povolen)
+  - id: tuv_rizeni_hlidani_planu
+    alias: "TUV řízení - hlídání vypnutého plánu Acondu"
+    trigger:
+      - platform: state
+        entity_id: sensor.acond_web_poller
+    condition:
+      - condition: state
+        entity_id: input_boolean.tuv_rizeni_ha
+        state: "on"
+      - condition: template
+        value_template: "{{ state_attr('sensor.acond_web_poller', 'tuv_heating_enabled') | int(0) == 1 }}"
+      - condition: state
+        entity_id: input_boolean.acond_dhw_boost
+        state: "off"
+    action:
+      - service: shell_command.acond_dhw_schedule_off
+      - service: persistent_notification.create
+        data:
+          notification_id: tuv_plan_zapnut
+          title: "TUV: plán Acondu byl zapnutý"
+          message: "HA řídí TUV, ale časový plán v Acondu byl zapnutý (R805.3 = 1). Znovu vypnut {{ now().strftime('%d.%m. %H:%M') }}."
+
+  # --- Mimořádný ohřev při řízení z HA: režim boost do konce ohřevu ---
+  - id: tuv_rizeni_boost
+    alias: "TUV řízení - mimořádný ohřev"
+    mode: restart
+    trigger:
+      - platform: state
+        entity_id: input_boolean.acond_dhw_boost
+        to: "on"
+    condition:
+      - condition: state
+        entity_id: input_boolean.tuv_rizeni_ha
+        state: "on"
+    action:
+      # zápis žádané zajistí tuv_rizeni_zapis (sensor.tuv_rezim → boost)
+      - wait_template: "{{ is_state('binary_sensor.acond_ohrev_tuv', 'on') }}"
+        timeout: "00:10:00"
+        continue_on_timeout: true
+      - wait_template: "{{ is_state('binary_sensor.acond_ohrev_tuv', 'off') }}"
+        timeout: "02:00:00"
+        continue_on_timeout: true
+      - service: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.acond_dhw_boost
+
+  # --- Pojistka: dole dlouho pod 25 °C (např. HA spadlo v režimu klid) ---
+  - id: tuv_rizeni_studena_nadrz
+    alias: "TUV řízení - upozornění na studenou nádrž"
+    trigger:
+      - platform: numeric_state
+        entity_id: sensor.acond_tuv_aktualni
+        below: 25
+        for: "06:00:00"
+    action:
+      - service: persistent_notification.create
+        data:
+          notification_id: tuv_studena
+          title: "TUV: nádrž dole pod 25 °C už 6 h"
+          message: >
+            Spodní čidlo {{ states('sensor.acond_tuv_aktualni') }} °C, režim {{ states('sensor.tuv_rezim') }},
+            žádaná v Acondu {{ states('sensor.acond_tuv_pozadovana') }} °C, řízení z HA {{ states('input_boolean.tuv_rizeni_ha') }}.
