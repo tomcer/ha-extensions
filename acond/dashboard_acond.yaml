@@ -180,6 +180,8 @@ views:
                 name: Ohřev
               - entity: sensor.tuv_rezim
                 name: Režim (HA)
+              - entity: binary_sensor.tuv_odber
+                name: Odběr
 
           # =====================================================================
           # ŘÍZENÍ TUV z HA (acond/tuv_rizeni_package.yaml)
@@ -201,6 +203,10 @@ views:
                     suffix: "°C"
                   - entity: sensor.acond_tuv_pozadovana
                     name: Žádaná v Acondu
+                  - entity: binary_sensor.tuv_odber
+                    name: Odběr (> 4 min)
+                  - entity: input_boolean.tuv_odber_stop
+                    name: Zastavit ohřev při odběru
                   - type: attribute
                     entity: sensor.tuv_rezim
                     attribute: rozvrh

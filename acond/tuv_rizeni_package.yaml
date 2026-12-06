@@ -13,6 +13,8 @@
 #                                  → input_number.tuv_teplota_vecer  (40 °C)
 #   boost = Mimořádný ohřev        → jako ohrev, do konce ohřevu
 #   klid  = mimo okna              → input_number.tuv_teplota_klid   (25 °C, pojistka)
+#   odber = odběr > 4 min (binary_sensor.tuv_odber) a tuv_odber_stop ON → teplota klid
+#           (ohřev se zastaví, aby čerpadlo výměníku nepromíchalo nádrž během koupání)
 # Okna Po–Pá / So–Ne v input_datetime (nastavit mimo VT/HDO).
 #
 # input_boolean.tuv_rizeni_ha = hlavní vypínač:
@@ -25,6 +27,11 @@ input_boolean:
   tuv_rizeni_ha:
     name: "TUV — řízení z HA"
     icon: mdi:water-boiler-auto
+  # Detekce odběru běží vždy (stín, logbook). Zastavení ohřevu při odběru > 4 min
+  # jen když je tohle ON (zapnout po ověření detekce proti skutečnému koupání).
+  tuv_odber_stop:
+    name: "TUV — zastavit ohřev při odběru"
+    icon: mdi:shower-head
 
 input_number:
   tuv_teplota_rano:
@@ -79,7 +86,45 @@ input_datetime:
   tuv_so_c3_od: { name: "TUV So–Ne cyklus 3 od", has_date: false, has_time: true }
   tuv_so_c3_do: { name: "TUV So–Ne cyklus 3 do", has_date: false, has_time: true }
 
+sensor:
+  # Změna teplot za posledních 3 / 5 min (pro detekci odběru)
+  - platform: statistics
+    name: "TUV výstup změna 3 min"
+    unique_id: tuv_vystup_zmena_3min
+    entity_id: sensor.lk3_tuv_vystup
+    state_characteristic: change
+    max_age: { minutes: 3 }
+    sampling_size: 50
+    precision: 1
+  - platform: statistics
+    name: "TUV dole změna 5 min"
+    unique_id: tuv_dole_zmena_5min
+    entity_id: sensor.acond_tuv_aktualni
+    state_characteristic: change
+    max_age: { minutes: 5 }
+    sampling_size: 50
+    precision: 1
+
 template:
+  - binary_sensor:
+      # Odběr TUV: výstup roste (teče teplá) nebo spodek rychle klesá (přitéká studená)
+      # a neběží / neběžela před chvílí cirkulace (teče stejnou trubkou).
+      # delay_on 4 min = jen delší odběr (sprcha, vana), krátké mytí rukou ne.
+      - name: "TUV odběr"
+        unique_id: tuv_odber
+        icon: mdi:shower-head
+        delay_on: { minutes: 4 }
+        delay_off: { minutes: 5 }
+        state: >
+          {% set c = states.switch.sonoff_1002184724 %}
+          {% set cirk = c is not none and (c.state == 'on' or (now() - c.last_changed).total_seconds() < 300) %}
+          {% set dv = states('sensor.tuv_vystup_zmena_3_min') | float(0) %}
+          {% set dd = states('sensor.tuv_dole_zmena_5_min') | float(0) %}
+          {{ not cirk and (dv >= 1.5 or dd <= -1.5) }}
+        attributes:
+          vystup_zmena_3min: "{{ states('sensor.tuv_vystup_zmena_3_min') }}"
+          dole_zmena_5min: "{{ states('sensor.tuv_dole_zmena_5_min') }}"
+
   - trigger:
       - platform: time_pattern
         minutes: "/1"
@@ -90,6 +135,8 @@ template:
       - platform: state
         entity_id:
           - input_boolean.acond_dhw_boost
+          - input_boolean.tuv_odber_stop
+          - binary_sensor.tuv_odber
           - input_number.tuv_teplota_rano
           - input_number.tuv_teplota_ohrev
           - input_number.tuv_teplota_vecer
@@ -120,6 +167,7 @@ template:
           {% macro v(n) %}{{ states('input_datetime.tuv_' ~ p ~ '_' ~ n) }}{% endmacro %}
           {% macro inw(n) %}{{ v(n ~ '_od') <= t < v(n ~ '_do') }}{% endmacro %}
           {% if is_state('input_boolean.acond_dhw_boost', 'on') %}boost
+          {% elif is_state('binary_sensor.tuv_odber', 'on') and is_state('input_boolean.tuv_odber_stop', 'on') %}odber
           {% elif inw('c1') == 'True' or inw('c3') == 'True' %}ohrev
           {% elif inw('c2') == 'True' %}vecer
           {% elif inw('rano') == 'True' %}rano
@@ -130,7 +178,9 @@ template:
             {% set t = now().strftime('%H:%M:%S') %}
             {% macro v(n) %}{{ states('input_datetime.tuv_' ~ p ~ '_' ~ n) }}{% endmacro %}
             {% macro inw(n) %}{{ v(n ~ '_od') <= t < v(n ~ '_do') }}{% endmacro %}
-            {% if is_state('input_boolean.acond_dhw_boost', 'on') or inw('c1') == 'True' or inw('c3') == 'True' %}
+            {% if is_state('input_boolean.acond_dhw_boost', 'off') and is_state('binary_sensor.tuv_odber', 'on') and is_state('input_boolean.tuv_odber_stop', 'on') %}
+              {{ states('input_number.tuv_teplota_klid') | float(25) }}
+            {% elif is_state('input_boolean.acond_dhw_boost', 'on') or inw('c1') == 'True' or inw('c3') == 'True' %}
               {{ states('input_number.tuv_teplota_ohrev') | float(50) }}
             {% elif inw('c2') == 'True' %}
               {{ states('input_number.tuv_teplota_vecer') | float(40) }}
@@ -149,11 +199,9 @@ automation:
   - id: tuv_rizeni_zapis
     alias: "TUV řízení - zápis žádané do Acondu"
     mode: queued
-    max: 3
+    max: 10
     trigger:
-      - platform: state
-        entity_id: sensor.tuv_rezim
-        attribute: zadana
+      # state trigger bez to/from = i změna atributu zadana
       - platform: state
         entity_id: sensor.tuv_rezim
       - platform: time_pattern
@@ -259,6 +307,25 @@ automation:
       - service: input_boolean.turn_off
         target:
           entity_id: input_boolean.acond_dhw_boost
+
+  # --- Odběr: log (stín) + pojistka max 45 min ---
+  - id: tuv_odber_log
+    alias: "TUV řízení - odběr (log)"
+    trigger:
+      - platform: state
+        entity_id: binary_sensor.tuv_odber
+        to: ["on", "off"]
+    action:
+      - service: logbook.log
+        data:
+          name: "TUV odběr"
+          message: >
+            {{ 'začal (> 4 min)' if trigger.to_state.state == 'on' else 'skončil' }} —
+            výstup Δ3min {{ state_attr('binary_sensor.tuv_odber', 'vystup_zmena_3min') }},
+            dole Δ5min {{ state_attr('binary_sensor.tuv_odber', 'dole_zmena_5min') }},
+            dole {{ states('sensor.acond_tuv_aktualni') }} °C, ohřev {{ states('binary_sensor.acond_ohrev_tuv') }},
+            zastavení {{ states('input_boolean.tuv_odber_stop') }}
+          entity_id: binary_sensor.tuv_odber
 
   # --- Pojistka: dole dlouho pod 25 °C (např. HA spadlo v režimu klid) ---
   - id: tuv_rizeni_studena_nadrz
