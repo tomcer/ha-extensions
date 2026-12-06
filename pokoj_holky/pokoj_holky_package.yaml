@@ -1,0 +1,24 @@
+# =============================================================================
+# Pokoj holky — Zigbee tlačítko (Loginovo ZG-101ZL, Z2M "Tlačítko pokoj holky")
+# Nasazení: /config/packages/pokoj_holky.yaml
+#
+# Jediná funkce: jakýkoli stisk (1×, 2×, podržení) zhasne VŠECHNA světla v místnosti
+# "Pokoj holky" (area pokoj_holky) — nová světla v místnosti se zahrnou automaticky.
+# Tlačítko musí být v režimu operation_mode=event (přepíná se trojklikem nebo přes
+# zigbee2mqtt/<jméno>/set {"operation_mode":"event"}); v režimu command posílá on/off.
+# =============================================================================
+
+automation:
+  - id: pokoj_holky_tlacitko_zhasnout
+    alias: "Pokoj holky - tlačítko zhasne všechna světla"
+    mode: single
+    trigger:
+      - platform: mqtt
+        topic: "zigbee2mqtt/Tlačítko pokoj holky/action"
+    condition:
+      - condition: template
+        value_template: "{{ trigger.payload in ['single', 'double', 'hold'] }}"
+    action:
+      - service: light.turn_off
+        target:
+          area_id: pokoj_holky
