@@ -219,6 +219,8 @@ views:
                     name: Cyklus 2 (večer) na
                   - entity: input_number.tuv_teplota_klid
                     name: Mimo okna
+                  - entity: input_number.tuv_teplota_odber
+                    name: Během odběru (stop)
               - type: entities
                 title: Okna TUV
                 show_header_toggle: false
@@ -289,6 +291,8 @@ views:
                     name: Otevřít pod (žádaná +)
                   - entity: input_number.podlahovka_dole_prodleva
                     name: Prodleva zavření
+                  - entity: input_boolean.podlahovka_kuchyn_zavirat
+                    name: Zavírat i kuchyň (OFF = kuchyň trvale otevřená)
                   - entity: sensor.podlahovka_dole_rele
                     name: Relé CH1–8
 

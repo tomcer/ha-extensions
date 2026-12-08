@@ -13,7 +13,8 @@
 #                                  → input_number.tuv_teplota_vecer  (40 °C)
 #   boost = Mimořádný ohřev        → jako ohrev, do konce ohřevu
 #   klid  = mimo okna              → input_number.tuv_teplota_klid   (25 °C, pojistka)
-#   odber = odběr > 4 min (binary_sensor.tuv_odber) a tuv_odber_stop ON → teplota klid
+#   odber = odběr > 4 min (binary_sensor.tuv_odber) a tuv_odber_stop ON → input_number.tuv_teplota_odber
+#           (15 °C: pod spodní teplotou při koupání ~21 °C → Acond nezačne ohřívat uprostřed odběru)
 #           (ohřev se zastaví, aby čerpadlo výměníku nepromíchalo nádrž během koupání)
 # Okna Po–Pá / So–Ne v input_datetime (nastavit mimo VT/HDO).
 #
@@ -57,6 +58,15 @@ input_number:
     step: 1
     unit_of_measurement: "°C"
     icon: mdi:weather-night
+    mode: box
+  tuv_teplota_odber:
+    # Acond T_set_TUV min 10 °C (Modbus dokumentace: 100 = 10,0 °C)
+    name: "TUV — během odběru"
+    min: 10
+    max: 45
+    step: 1
+    unit_of_measurement: "°C"
+    icon: mdi:shower-head
     mode: box
   tuv_teplota_klid:
     name: "TUV — mimo okna (pojistka)"
@@ -141,6 +151,7 @@ template:
           - input_number.tuv_teplota_ohrev
           - input_number.tuv_teplota_vecer
           - input_number.tuv_teplota_klid
+          - input_number.tuv_teplota_odber
           - input_datetime.tuv_po_rano_od
           - input_datetime.tuv_po_rano_do
           - input_datetime.tuv_po_c1_od
@@ -179,7 +190,7 @@ template:
             {% macro v(n) %}{{ states('input_datetime.tuv_' ~ p ~ '_' ~ n) }}{% endmacro %}
             {% macro inw(n) %}{{ v(n ~ '_od') <= t < v(n ~ '_do') }}{% endmacro %}
             {% if is_state('input_boolean.acond_dhw_boost', 'off') and is_state('binary_sensor.tuv_odber', 'on') and is_state('input_boolean.tuv_odber_stop', 'on') %}
-              {{ states('input_number.tuv_teplota_klid') | float(25) }}
+              {{ states('input_number.tuv_teplota_odber') | float(15) }}
             {% elif is_state('input_boolean.acond_dhw_boost', 'on') or inw('c1') == 'True' or inw('c3') == 'True' %}
               {{ states('input_number.tuv_teplota_ohrev') | float(50) }}
             {% elif inw('c2') == 'True' %}

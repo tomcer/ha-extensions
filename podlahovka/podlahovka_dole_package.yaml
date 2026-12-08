@@ -24,6 +24,11 @@ input_boolean:
   podlahovka_dole_automatika:
     name: "Podlahovka dole — automatika"
     icon: mdi:heating-coil
+  podlahovka_kuchyn_zavirat:
+    # 2026-12-08: OFF = smyčka kuchyně trvale otevřená (méně cyklování kompresoru),
+    # zavírá se jen obývák (CH2). ON = kuchyň se zavírá spolu s obývákem.
+    name: "Podlahovka — zavírat i kuchyň"
+    icon: mdi:valve
   acond_p2_signal_validovan:
     # Zapnout až ověříme, že bit „čerpadlo okruh 2“ (jen signalizace v Acondu) odpovídá
     # poptávce horního patra. Do té doby se důvod topení odvozuje z teplot.
@@ -248,7 +253,9 @@ automation:
     max: 3
     trigger:
       - platform: state
-        entity_id: binary_sensor.podlahovka_dole_zavrit
+        entity_id:
+          - binary_sensor.podlahovka_dole_zavrit
+          - input_boolean.podlahovka_kuchyn_zavirat
       - platform: time_pattern
         minutes: "/1"
       - platform: homeassistant
@@ -260,9 +267,18 @@ automation:
                 entity_id: binary_sensor.podlahovka_dole_zavrit
                 state: "on"
             sequence:
-              - service: shell_command.podlahovka_dole_pulse
-                data: { ch: 1, sec: 300 }
-                continue_on_error: true
+              - if:
+                  - condition: state
+                    entity_id: input_boolean.podlahovka_kuchyn_zavirat
+                    state: "on"
+                then:
+                  - service: shell_command.podlahovka_dole_pulse
+                    data: { ch: 1, sec: 300 }
+                    continue_on_error: true
+                else:
+                  - service: shell_command.podlahovka_dole_off
+                    data: { ch: 1 }
+                    continue_on_error: true
               - service: shell_command.podlahovka_dole_pulse
                 data: { ch: 2, sec: 300 }
                 continue_on_error: true
