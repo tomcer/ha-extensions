@@ -1,0 +1,95 @@
+# =============================================================================
+# Okruh 2 (pokoj Kuba) — noční útlum žádané teploty
+# Nasazení: /config/packages/okruh2_utlum.yaml (vyžaduje acond/ — slider
+#           input_number.acond_room_temp_2_target, který se zapisuje do TČ přes Modbus)
+#
+# Proč: okruh 2 v noci trvale žádal teplo → krátké běhy kompresoru (11–17 min).
+#   20:00  zapamatovat aktuální žádanou a snížit na noční (20,0 °C)
+#   05:00  vrátit zapamatovanou
+# Je-li žádaná už na noční hodnotě nebo níž, večer se nemění nic.
+# Start HA uprostřed noci/dne dožene zmeškaný přechod.
+# Výpadek HA v noci = zůstane noční teplota, dokud HA nenaběhne.
+# Hodnoty bez `initial` — nastaví se jednou a přežijí restart.
+# =============================================================================
+
+input_boolean:
+  okruh2_utlum:
+    name: "Okruh 2 — noční útlum"
+    icon: mdi:weather-night
+  okruh2_utlum_aktivni:
+    # Interní: teď platí noční hodnota a ráno se má vrátit denní
+    name: "Okruh 2 — útlum právě platí"
+    icon: mdi:sleep
+
+input_number:
+  okruh2_teplota_noc:
+    name: "Okruh 2 — noc"
+    min: 15
+    max: 24
+    step: 0.5
+    unit_of_measurement: "°C"
+    icon: mdi:weather-night
+    mode: box
+  okruh2_teplota_den:
+    name: "Okruh 2 — den (zapamatováno večer)"
+    min: 15
+    max: 28
+    step: 0.5
+    unit_of_measurement: "°C"
+    icon: mdi:white-balance-sunny
+    mode: box
+
+input_datetime:
+  okruh2_utlum_od: { name: "Okruh 2 — útlum od", has_date: false, has_time: true }
+  okruh2_utlum_do: { name: "Okruh 2 — útlum do", has_date: false, has_time: true }
+
+automation:
+  - id: okruh2_nocni_utlum
+    alias: "Okruh 2 - noční útlum"
+    mode: queued
+    max: 5
+    trigger:
+      - platform: time
+        at:
+          - input_datetime.okruh2_utlum_od
+          - input_datetime.okruh2_utlum_do
+      - platform: state
+        entity_id: input_boolean.okruh2_utlum
+      - platform: state
+        entity_id: input_number.acond_room_temp_2_target
+        from: ["unknown", "unavailable"]
+      - platform: homeassistant
+        event: start
+    variables:
+      noc: >
+        {% set t = now().strftime('%H:%M:%S') %}
+        {% set a = states('input_datetime.okruh2_utlum_od') %}
+        {% set b = states('input_datetime.okruh2_utlum_do') %}
+        {{ is_state('input_boolean.okruh2_utlum', 'on')
+           and ((a <= t or t < b) if a > b else (a <= t < b)) }}
+      zadana: "{{ states('input_number.acond_room_temp_2_target') | float(0) }}"
+      nocni: "{{ states('input_number.okruh2_teplota_noc') | float(0) }}"
+    condition:
+      - condition: template
+        value_template: "{{ zadana >= 15 and nocni >= 15 }}"
+    action:
+      - choose:
+          - conditions:
+              - "{{ noc and is_state('input_boolean.okruh2_utlum_aktivni', 'off') and zadana > nocni }}"
+            sequence:
+              - service: input_number.set_value
+                target: { entity_id: input_number.okruh2_teplota_den }
+                data: { value: "{{ zadana }}" }
+              - service: input_boolean.turn_on
+                target: { entity_id: input_boolean.okruh2_utlum_aktivni }
+              - service: input_number.set_value
+                target: { entity_id: input_number.acond_room_temp_2_target }
+                data: { value: "{{ nocni }}" }
+          - conditions:
+              - "{{ not noc and is_state('input_boolean.okruh2_utlum_aktivni', 'on') }}"
+            sequence:
+              - service: input_number.set_value
+                target: { entity_id: input_number.acond_room_temp_2_target }
+                data: { value: "{{ states('input_number.okruh2_teplota_den') | float(20.5) }}" }
+              - service: input_boolean.turn_off
+                target: { entity_id: input_boolean.okruh2_utlum_aktivni }

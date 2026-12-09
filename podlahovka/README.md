@@ -42,3 +42,9 @@ zapnutí `input_boolean.acond_p2_signal_validovan`.
 `sensor.th_pokoj_hoste_temperature`: 07:00 21,5 °C · 15:00 20 °C · 21:00 19 °C (noc/minimum), hystereze
 otevřít ≤ žádaná − 0,2, zavřít ≥ žádaná. Watchdog pulz 300 s jako u CH1/CH2 — výpadek HA = smyčka zavřená.
 Teplo jde jen když TČ topí (pokoj si o topení u Acondu neřekne).
+
+## Okruh 2 (Kuba) — noční útlum (od 2026-12-10)
+
+`okruh2_utlum_package.yaml` → `/config/packages/okruh2_utlum.yaml`. Ve 20:00 si zapamatuje žádanou okruhu 2
+a sníží ji na 20,0 °C, v 5:00 ji vrátí. Vypnutí `input_boolean.okruh2_utlum` vrátí denní hodnotu hned.
+Výpadek HA v noci = zůstane 20,0 °C, dokud HA nenaběhne.

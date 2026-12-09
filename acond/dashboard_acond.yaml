@@ -295,6 +295,16 @@ views:
                     name: Zavírat i kuchyň (OFF = kuchyň trvale otevřená)
                   - entity: sensor.podlahovka_dole_rele
                     name: Relé CH1–8
+                  - type: section
+                    label: Okruh 2 (Kuba) — noční útlum
+                  - entity: input_boolean.okruh2_utlum
+                    name: Útlum zapnutý
+                  - entity: input_number.okruh2_teplota_noc
+                    name: Noční teplota
+                  - entity: input_datetime.okruh2_utlum_od
+                    name: Od
+                  - entity: input_datetime.okruh2_utlum_do
+                    name: Do
 
               - type: entities
                 title: Dnes
